@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>WW Sales Board</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1c1b19;--mute:#6b6963;--line:#e2e0da;--accent:#2f5d50;--accent-bg:#e4efeb;
+--ok:#1f6b3a;--ok-bg:#e1f1e6;--warn:#8a5a00;--warn-bg:#fbefd2;--bad:#8c2f2f;--bad-bg:#f6dede;--info:#26527d;--info-bg:#e0ebf6;--s1:#257de0;--s2:#f47230}
+@media (prefers-color-scheme:dark){:root{--bg:#141412;--card:#1d1d1a;--ink:#ecebe6;--mute:#a09e96;--line:#34332e;--accent:#8fc5b5;--accent-bg:#233630;
+--ok:#8fd4a4;--ok-bg:#1f3326;--warn:#e6c26a;--warn-bg:#382d12;--bad:#e59a9a;--bad-bg:#3a2222;--info:#9cc4ec;--info-bg:#1e2e40;--s1:#338ced;--s2:#e76624}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+h1{font-size:22px;margin:0}
+h2{font-size:16px;margin:18px 0 8px}
+.sub,.small{color:var(--mute);font-size:13px}
+button,select,input{font:inherit;color:inherit}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
+@media (prefers-color-scheme:dark){.btn{color:#0e1a16}}
+.btn:disabled{opacity:.6;cursor:default}
+.bar-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{background:transparent;border:0;padding:9px 14px;min-height:44px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--accent-bg);font-weight:700}
+select{padding:9px 8px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi .l{font-size:12px;color:var(--mute)}
+.kpi .v{font-size:25px;font-weight:700;line-height:1.15}
+.kpi .d{font-size:12px;color:var(--mute);min-height:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.panel h3{margin:0 0 2px;font-size:15px}
+.panel .cap{font-size:13px;color:var(--mute);margin-bottom:8px}
+.empty{color:var(--mute);padding:10px 0;font-size:14px}
+.fn{display:grid;grid-template-columns:140px 1fr;gap:4px 10px;align-items:center;font-size:14px}
+.fn .bar{background:var(--bg);border-radius:4px;height:26px}
+.fn .bar i{display:block;height:100%;background:var(--s1);border-radius:0 4px 4px 0;min-width:2px}
+.fnv{font-size:13px;color:var(--mute);grid-column:2;margin:-2px 0 6px}
+.chart svg{display:block;max-width:100%}
+.chart [data-tip]:focus{outline:2px solid var(--ink);outline-offset:1px}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 8px 7px 0;text-align:left;white-space:nowrap}
+table.t th{font-size:12px;color:var(--mute);font-weight:600}
+table.t td.n,table.t th.n{text-align:right}
+.tw{overflow-x:auto}
+.ob{display:grid;grid-template-columns:150px 1fr 40px;gap:6px 10px;align-items:center;font-size:14px}
+.ob .bar{background:var(--bg);height:14px;border-radius:3px}
+.ob .bar i{display:block;height:100%;background:var(--s1);border-radius:0 3px 3px 0;min-width:2px}
+.ob b{text-align:right}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.card summary{list-style:none;cursor:pointer;padding:12px 14px;min-height:48px}
+.card summary::-webkit-details-marker{display:none}
+.row1{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.brand{font-weight:700;font-size:17px;margin-right:4px;overflow-wrap:anywhere}
+.row2{margin-top:4px;color:var(--mute);font-size:14px}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.o-closed{background:var(--ok-bg);color:var(--ok)}.o-notclosed{background:var(--bad-bg);color:var(--bad)}.o-follow{background:var(--warn-bg);color:var(--warn)}
+.o-noshow{background:var(--line);color:var(--mute)}.o-resched,.o-cancel,.o-other{background:var(--info-bg);color:var(--info)}
+.cash{font-weight:700}
+.body{border-top:1px solid var(--line);padding:10px 14px 14px;display:grid;gap:10px}
+.fl{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+.fv{font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}
+.filters input,.filters select{width:100%}
+.filters input{padding:9px 8px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.msg{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.msg h2{margin-top:0}
+.err{border-color:var(--bad);border-style:solid}
+a{color:var(--accent)}
+.tip{position:fixed;z-index:20;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;pointer-events:none;max-width:260px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>WW Sales Board</h1><div class="sub">Internal. Whitelist Wealth brand calls, from the closer EOC form. Dates are the "Date call was taken" on the form.</div></div>
+    <div style="text-align:right"><button class="btn" id="refresh" type="button">Refresh</button><div class="small" id="fresh" style="margin-top:4px">Not loaded yet</div></div>
+  </header>
+  <div id="status"></div>
+  <div id="main" hidden>
+    <div class="bar-row">
+      <div class="seg" id="period" role="group" aria-label="Period"><button type="button" data-p="7" aria-pressed="false">7 days</button><button type="button" data-p="30" aria-pressed="false">30 days</button><button type="button" data-p="90" aria-pressed="false">90 days</button><button type="button" data-p="0" aria-pressed="true">All</button></div>
+      <label class="small" for="closer">Closer</label><select id="closer"><option value="">All closers</option></select>
+      <span class="small" id="range"></span>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="panel"><h3>Cash collected by week</h3><div class="cap">Cash logged on the EOC form, grouped by the week the call was taken (Mon to Sun).</div><div id="cashchart"></div></div>
+    <div class="panel"><h3>Funnel</h3><div class="cap">Applications from the brand page, then calls logged on the EOC form. Applications use the applied date, calls use the call date, so in short periods the steps can be out of step.</div><div id="funnel"></div></div>
+    <div class="panel"><h3>By closer</h3><div class="cap">Close rate = closed ÷ calls taken. Show rate = taken ÷ (taken + no-shows).</div><div class="tw" id="closers"></div></div>
+    <div class="panel"><h3>Call outcomes</h3><div class="cap">As logged on the form.</div><div id="outcomes"></div></div>
+    <h2>Call log</h2>
+    <div class="filters"><div><label class="small" for="f-out">Outcome</label><select id="f-out"><option value="">All</option></select></div><div><label class="small" for="f-q">Search brand, email, notes</label><input id="f-q" type="search" placeholder="Search"></div></div>
+    <div class="small" id="shown" style="margin-bottom:8px"></div>
+    <div id="log"></div>
+  </div>
+  <div class="tip" id="tip" hidden></div>
+</div>
+<script>
+(function () {
+  var FEED = "https://script.google.com/macros/s/AKfycbydY0cW09s6H7L0o8I5Eo1H4s6Dqlem6rOfphZzPtLckYbmyQ37pjud2086KUVgt9QG/exec";
+  var AZ = "America/Phoenix", DAY = 86400000;
+  var $ = function (id) { return document.getElementById(id); };
+  var calls = [], apps = [], period = 0, closer = "";
+  var OUT = { closed: "Closed", notclosed: "Taken, not closed", follow: "Follow-up", noshow: "No-show", resched: "Rescheduled", cancel: "Cancelled", other: "Other" };
+  var TAKEN = { closed: 1, notclosed: 1, follow: 1 };
+
+  /* key: arrives after #k= in the link, kept in this browser only, removed from the address bar */
+  var KEY = (function () {
+    var m = location.hash.match(/[#&]k=([^&]+)/), k = m ? decodeURIComponent(m[1]) : "";
+    try { if (k) localStorage.setItem("wws_key", k); else k = localStorage.getItem("wws_key") || ""; } catch (e) {}
+    if (m) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+    return k;
+  })();
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function azKey(d) { return new Intl.DateTimeFormat("en-CA", { timeZone: AZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
+  function addDays(k, n) { var d = new Date(k + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function weekStart(k) { var d = new Date(k + "T00:00:00Z"); return addDays(k, -((d.getUTCDay() + 6) % 7)); }
+  function kLabel(k, wd) { return new Date(k + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: wd ? "short" : undefined, month: "short", day: "numeric", year: wd ? "numeric" : undefined }); }
+  function money(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+  function pct(a, b) { return b ? Math.round(a / b * 1000) / 10 + "%" : "—"; }
+  function setStatus(h, cls) { $("status").innerHTML = h ? '<div class="msg ' + (cls || "") + '">' + h + "</div>" : ""; }
+
+  function dayKey(s) {   // "12/2/2026" (form) or ISO
+    var m = String(s || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) return m[3] + "-" + ("0" + m[1]).slice(-2) + "-" + ("0" + m[2]).slice(-2);
+    var t = Date.parse(s); return isNaN(t) ? "" : azKey(new Date(t));
+  }
+  function outcome(s) {
+    s = String(s || "").toLowerCase();
+    if (/no[\s-]?show/.test(s)) return "noshow";
+    if (/cancel/.test(s)) return "cancel";
+    if (/resched/.test(s)) return "resched";
+    if (/not\s*(closed|signed)|no sale|lost/.test(s)) return "notclosed";
+    if (/follow/.test(s)) return "follow";
+    if (/closed|signed|won|deposit/.test(s)) return "closed";
+    return "other";
+  }
+
+  async function load() {
+    $("refresh").disabled = true; $("fresh").textContent = "Loading...";
+    try {
+      if (!KEY) { setStatus("<h2>Private board</h2><p>Open this board from the team's link (it carries the access key).</p>", "err"); $("fresh").textContent = ""; return; }
+      var r = await fetch(FEED + "?view=sales&key=" + encodeURIComponent(KEY) + "&t=" + Date.now(), { cache: "no-store" });
+      var txt = await r.text(), d = null; try { d = JSON.parse(txt); } catch (e) {}
+      if (!d || !Array.isArray(d.calls)) { $("main").hidden = true; setStatus("<h2>Access key not accepted</h2><p>The link's key does not match the one set in the capture script. Open the board from the team's current link.</p>", "err"); $("fresh").textContent = "Load failed"; try { localStorage.removeItem("wws_key"); } catch (e) {} return; }
+      var errs = d.calls.filter(function (c) { return c._error; });
+      calls = d.calls.filter(function (c) { return !c._error; }).map(function (c) {
+        c._k = dayKey(c.date) || dayKey(c.ts); c._o = outcome(c.outcome); c._cash = parseFloat(String(c.cash || "").replace(/[^0-9.]/g, "")) || 0; return c;
+      });
+      apps = (d.apps || []).map(function (a) { var t = Date.parse(a.created_at); a._k = isNaN(t) ? "" : azKey(new Date(t)); return a; });
+      $("fresh").textContent = "Updated " + new Date().toLocaleString("en-US", { timeZone: AZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " AZ";
+      setStatus(errs.length ? "<h2>A sheet could not be read</h2><p>" + errs.map(function (e) { return esc(e._error); }).join("<br>") + "</p>" : "", errs.length ? "err" : "");
+      var cl = {}; calls.forEach(function (c) { if (c.closer) cl[c.closer] = 1; });
+      $("closer").innerHTML = '<option value="">All closers</option>' + Object.keys(cl).sort().map(function (n) { return '<option' + (n === closer ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
+      var os = {}; calls.forEach(function (c) { os[c._o] = 1; });
+      var fo = $("f-out").value; $("f-out").innerHTML = '<option value="">All</option>' + Object.keys(OUT).filter(function (k) { return os[k]; }).map(function (k) { return '<option value="' + k + '"' + (k === fo ? " selected" : "") + ">" + OUT[k] + "</option>"; }).join("");
+      $("main").hidden = false;
+      if (!calls.length) setStatus("<h2>No calls logged yet</h2><p>The board fills in as closers submit the Whitelist X Brand EOC form after each call. Press Refresh after the next one.</p>");
+      render();
+    } catch (e) { setStatus("<h2>Could not load</h2><p>" + esc(e && e.message || "Network error") + ". Press Refresh in a few seconds.</p>", "err"); $("fresh").textContent = "Load failed"; }
+    finally { $("refresh").disabled = false; }
+  }
+
+  function inPeriod(k, from, to) { return k && (!from || (k >= from && k <= to)); }
+  function sets() {
+    var now = azKey(new Date()), from = period ? addDays(now, -(period - 1)) : null, pf = period ? addDays(from, -period) : null;
+    var by = function (c) { return !closer || c.closer === closer; };
+    return {
+      now: now, from: from,
+      cur: calls.filter(function (c) { return by(c) && inPeriod(c._k, from, now); }),
+      prev: period ? calls.filter(function (c) { return by(c) && c._k && c._k >= pf && c._k < from; }) : null,
+      apps: apps.filter(function (a) { return inPeriod(a._k, from, now); })
+    };
+  }
+  function stats(list) {
+    var o = { n: list.length, taken: 0, closed: 0, noshow: 0, follow: 0, cash: 0 };
+    list.forEach(function (c) { if (TAKEN[c._o]) o.taken++; if (c._o === "closed") o.closed++; if (c._o === "noshow") o.noshow++; if (c._o === "follow") o.follow++; o.cash += c._cash; });
+    return o;
+  }
+  function delta(c, p) { if (p == null) return ""; if (!p) return c ? "▲ from 0" : "no change"; var v = Math.round((c - p) / p * 100); return v === 0 ? "no change" : (v > 0 ? "▲ " : "▼ ") + Math.abs(v) + "% vs previous"; }
+  function kpi(l, v, d) { return '<div class="kpi"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '</div><div class="d">' + esc(d || "") + "</div></div>"; }
+
+  function render() {
+    var S = sets(), c = stats(S.cur), p = S.prev ? stats(S.prev) : null;
+    $("range").textContent = period ? "Last " + period + " days (" + kLabel(S.from) + " to " + kLabel(S.now) + ")" : "All time";
+    $("kpis").innerHTML =
+      kpi("Cash collected", money(c.cash), p ? delta(c.cash, p.cash) : "") +
+      kpi("Closed", String(c.closed), p ? delta(c.closed, p.closed) : "") +
+      kpi("Close rate", pct(c.closed, c.taken), c.closed + " of " + c.taken + " taken") +
+      kpi("Calls taken", String(c.taken), c.n + " logged" + (p ? " · " + delta(c.taken, p.taken) : "")) +
+      kpi("Show rate", pct(c.taken, c.taken + c.noshow), c.noshow + " no-shows") +
+      kpi("Avg cash per close", c.closed ? money(c.cash / c.closed) : "—", "") +
+      kpi("Follow-ups", String(c.follow), "logged as follow-up");
+    $("cashchart").innerHTML = cashChart(S);
+    var booked = S.apps.filter(function (a) { return a.booked === "yes"; }).length;
+    var st = [["Applied", S.apps.length], ["Booked a call", booked], ["Calls logged", c.n], ["Calls taken", c.taken], ["Closed", c.closed]], mx = Math.max.apply(null, st.map(function (x) { return x[1]; })) || 1;
+    $("funnel").innerHTML = (closer ? '<div class="small" style="margin-bottom:6px">Applied and booked are for all closers; the call steps are for ' + esc(closer) + ".</div>" : "") + '<div class="fn">' + st.map(function (s, i) {
+      return "<div>" + s[0] + '</div><div class="bar"><i style="width:' + (s[1] / mx * 100) + '%"></i></div><div class="fnv">' + s[1] + (i ? " · " + pct(s[1], st[i - 1][1]) + " of " + st[i - 1][0].toLowerCase() : "") + "</div>";
+    }).join("") + "</div>";
+    var allP = calls.filter(function (x) { return inPeriod(x._k, S.from, S.now); }), byc = {};
+    allP.forEach(function (x) { var n = x.closer || "(no name)"; (byc[n] = byc[n] || []).push(x); });
+    var names = Object.keys(byc).sort(function (a, b) { return stats(byc[b]).cash - stats(byc[a]).cash; });
+    $("closers").innerHTML = names.length ? '<table class="t"><tr><th>Closer</th><th class="n">Logged</th><th class="n">Taken</th><th class="n">Closed</th><th class="n">Close rate</th><th class="n">Show rate</th><th class="n">Cash</th></tr>' +
+      names.map(function (n) { var s = stats(byc[n]); return "<tr><td>" + esc(n) + '</td><td class="n">' + s.n + '</td><td class="n">' + s.taken + '</td><td class="n">' + s.closed + '</td><td class="n">' + pct(s.closed, s.taken) + '</td><td class="n">' + pct(s.taken, s.taken + s.noshow) + '</td><td class="n">' + money(s.cash) + "</td></tr>"; }).join("") + "</table>" : '<div class="empty">No calls in this period.</div>';
+    var oc = {}; S.cur.forEach(function (x) { oc[x._o] = (oc[x._o] || 0) + 1; });
+    var ok = Object.keys(OUT).filter(function (k) { return oc[k]; }), om = Math.max.apply(null, ok.map(function (k) { return oc[k]; }).concat([1]));
+    $("outcomes").innerHTML = ok.length ? '<div class="ob">' + ok.map(function (k) { return "<div>" + OUT[k] + '</div><div class="bar"><i style="width:' + (oc[k] / om * 100) + '%"></i></div><b>' + oc[k] + "</b>"; }).join("") + "</div>" : '<div class="empty">No calls in this period.</div>';
+    renderLog(S);
+  }
+
+  function cashChart(S) {
+    var list = S.cur.filter(function (c) { return c._k; });
+    if (!list.length) return '<div class="empty">No calls in this period.</div>';
+    var start = weekStart(S.from || list.reduce(function (m, c) { return c._k < m ? c._k : m; }, S.now)), end = weekStart(S.now), bk = [], map = {};
+    for (var k = start; k <= end; k = addDays(k, 7)) { var o = { k: k, cash: 0, closed: 0 }; bk.push(o); map[k] = o; }
+    list.forEach(function (c) { var o = map[weekStart(c._k)]; if (o) { o.cash += c._cash; if (c._o === "closed") o.closed++; } });
+    var mx = bk.reduce(function (m, o) { return Math.max(m, o.cash); }, 0) || 1000, step = Math.pow(10, Math.floor(Math.log10(mx))); mx = Math.ceil(mx / step) * step;
+    var W = Math.max(280, $("cashchart").clientWidth), H = 200, ml = 54, mr = 4, mt = 8, mb = 26, pw = W - ml - mr, ph = H - mt - mb, n = bk.length, bw = pw / n, barW = Math.max(3, Math.min(34, bw * 0.7));
+    var y = function (v) { return mt + ph - v / mx * ph; };
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cash collected by week">';
+    [0, mx / 2, mx].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="var(--line)"/><text x="' + (ml - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end" font-size="11" fill="var(--mute)">' + money(t) + "</text>"; });
+    var every = Math.ceil(n / Math.max(1, Math.floor(pw / 56)));
+    bk.forEach(function (o, i) {
+      var cx = ml + bw * i + bw / 2, tip = "Week of " + kLabel(o.k) + ": " + money(o.cash) + ", " + o.closed + " closed";
+      if (o.cash) { var top = y(o.cash), h = y(0) - top, r = Math.min(4, h); s += '<path d="M' + (cx - barW / 2) + "," + y(0) + "V" + (top + r) + "Q" + (cx - barW / 2) + "," + top + " " + (cx - barW / 2 + r) + "," + top + "H" + (cx + barW / 2 - r) + "Q" + (cx + barW / 2) + "," + top + " " + (cx + barW / 2) + "," + (top + r) + "V" + y(0) + 'Z" fill="var(--s1)"/>'; }
+      if (i % every === 0) s += '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--mute)">' + esc(kLabel(o.k)) + "</text>";
+      s += '<rect x="' + (ml + bw * i) + '" y="' + mt + '" width="' + bw + '" height="' + ph + '" fill="transparent" tabindex="0" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '"/>';
+    });
+    s += "</svg>";
+    return '<div class="chart">' + s + '</div><details><summary class="small">Table view</summary><table class="t" style="width:auto"><tr><th>Week of</th><th class="n">Cash</th><th class="n">Closed</th></tr>' +
+      bk.slice().reverse().map(function (o) { return "<tr><td>" + esc(kLabel(o.k)) + '</td><td class="n">' + money(o.cash) + '</td><td class="n">' + o.closed + "</td></tr>"; }).join("") + "</table></details>";
+  }
+
+  function renderLog(S) {
+    var fo = $("f-out").value, q = $("f-q").value.trim().toLowerCase();
+    var list = S.cur.filter(function (c) { return (!fo || c._o === fo) && (!q || (c.brand + " " + c.email + " " + c.notes).toLowerCase().indexOf(q) > -1); })
+      .sort(function (a, b) { return (b._k + b.ts).localeCompare(a._k + a.ts); });
+    $("shown").textContent = list.length + (list.length === 1 ? " call" : " calls") + " shown";
+    $("log").innerHTML = list.length ? list.map(function (c) {
+      var f = function (l, v) { return v ? '<div><div class="fl">' + l + '</div><div class="fv">' + v + "</div></div>" : ""; };
+      var link = /^https:\/\//i.test(c.fathom) ? '<a href="' + esc(c.fathom) + '" target="_blank" rel="noopener noreferrer">Open recording</a>' : esc(c.fathom);
+      return '<details class="card"><summary><div class="row1"><span class="brand">' + esc(c.brand || "(no brand name)") + '</span><span class="chip o-' + c._o + '">' + esc(OUT[c._o]) + "</span>" + (c._cash ? '<span class="cash">' + money(c._cash) + "</span>" : "") +
+        '</div><div class="row2">' + esc(c._k ? kLabel(c._k, true) : c.date) + " · " + esc(c.closer || "no closer") + (c.src !== "WW EOC" ? " · " + esc(c.src) : "") + "</div></summary>" +
+        '<div class="body">' + f("Outcome as logged", esc(c.outcome)) + f("Brand email", c.email ? '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "") + f("Notes", esc(c.notes)) + f("Fathom", link) + f("Logged at", esc(c.ts)) + "</div></details>";
+    }).join("") : '<div class="empty">No calls match.</div>';
+  }
+
+  $("refresh").addEventListener("click", load);
+  $("period").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return; period = parseInt(b.getAttribute("data-p"), 10);
+    Array.prototype.forEach.call($("period").querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    render();
+  });
+  $("closer").addEventListener("change", function () { closer = $("closer").value; render(); });
+  $("f-out").addEventListener("change", function () { renderLog(sets()); });
+  $("f-q").addEventListener("input", function () { renderLog(sets()); });
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (!$("main").hidden) $("cashchart").innerHTML = cashChart(sets()); }, 150); });
+  var tip = $("tip");
+  ["pointerover", "pointermove", "focusin"].forEach(function (t) { document.addEventListener(t, function (e) {
+    var el = e.target.closest && e.target.closest("[data-tip]"); if (!el) { tip.hidden = true; return; }
+    tip.textContent = el.getAttribute("data-tip"); tip.hidden = false;
+    var x, y; if (e.clientX != null && e.type !== "focusin") { x = e.clientX; y = e.clientY; } else { var b = el.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top; }
+    var w = tip.offsetWidth, h = tip.offsetHeight, top = y - h - 12; if (top < 8) top = y + 18;
+    tip.style.left = Math.min(Math.max(8, x - w / 2), window.innerWidth - w - 8) + "px"; tip.style.top = top + "px";
+  }); });
+  load();
+})();
+</script>
+</body>
+</html>
