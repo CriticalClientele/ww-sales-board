@@ -253,7 +253,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
   var FEED = "https://script.google.com/macros/s/AKfycby6frEsjVQ_TZ2KDXCTBOSRVwGkBVBNaO_dhs-KJLtQh6Djqmir9nWkBf-AFTwpVzlx/exec";
   var AZ = "America/Phoenix", DAY = 86400000;
   var $ = function (id) { return document.getElementById(id); };
-  var calls = [], apps = [], period = 0, closer = "";
+  var calls = [], apps = [], appsOn = false, period = 0, closer = "";
   var OUT = { closed: "Closed", notclosed: "Taken, not closed", follow: "Follow-up", noshow: "No-show", resched: "Rescheduled", cancel: "Cancelled", other: "Other" };
   var OCOL = { closed: "#009E5D", notclosed: "#EE8B80", follow: "#E6B450", noshow: "#8F8A7C", resched: "#CDB98C", cancel: "#9DB1C2", other: "#5E5A50" };
   var TAKEN = { closed: 1, notclosed: 1, follow: 1 };
@@ -311,6 +311,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       calls = d.calls.filter(function (c) { return !c._error; }).map(function (c) {
         c._k = dayKey(c.date) || dayKey(c.ts); c._o = outcome(c.outcome); c._cash = parseFloat(String(c.cash || "").replace(/[^0-9.]/g, "")) || 0; c._ok = offerKind(c.offer); c._gmv = parseGmv(c.gmv_pct); return c;
       });
+      appsOn = Array.isArray(d.apps);
       apps = (d.apps || []).map(function (a) { var t = Date.parse(a.created_at); a._k = isNaN(t) ? "" : azKey(new Date(t)); return a; });
       $("fresh").textContent = "Updated " + new Date().toLocaleString("en-US", { timeZone: AZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " AZ";
       setStatus(errs.length ? "<h2>A sheet could not be read</h2><p>" + errs.map(function (e) { return esc(e._error); }).join("<br>") + "</p>" : "", errs.length ? "err" : "");
@@ -404,8 +405,9 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       kpi("Follow-ups", String(c.follow), "logged as follow-up");
     $("cashchart").innerHTML = cashChart(S, bk);
     var booked = S.apps.filter(function (a) { return a.booked === "yes"; }).length;
-    var st = [["Applied", S.apps.length], ["Booked a call", booked], ["Calls logged", c.n], ["Calls taken", c.taken], ["Closed", c.closed]];
-    $("funnel").innerHTML = (closer ? '<div class="small" style="margin-bottom:8px">Applied and booked are for all closers; the call steps are for ' + esc(closer) + ".</div>" : "") + funnelHTML(st);
+    var st = appsOn ? [["Applied", S.apps.length], ["Booked a call", booked], ["Calls logged", c.n], ["Calls taken", c.taken], ["Closed", c.closed]]
+      : [["Calls logged", c.n], ["Calls taken", c.taken], ["Closed", c.closed]];   // feed sends apps: null when application counts are off
+    $("funnel").innerHTML = (closer && appsOn ?'<div class="small" style="margin-bottom:8px">Applied and booked are for all closers; the call steps are for ' + esc(closer) + ".</div>" : "") + funnelHTML(st);
     var allP = calls.filter(function (x) { return inPeriod(x._k, S.from, S.now); }), byc = {};
     allP.forEach(function (x) { var n = x.closer || "(no name)"; (byc[n] = byc[n] || []).push(x); });
     var names = Object.keys(byc).sort(function (a, b) { return stats(byc[b]).cash - stats(byc[a]).cash; });
