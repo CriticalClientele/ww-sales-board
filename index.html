@@ -142,6 +142,48 @@ details>summary.small{cursor:pointer;margin-top:8px}
 .lg .cash.z{color:var(--dim);font-weight:600;font-size:14px}
 .lg .row2{grid-column:1/-1;margin-top:0}
 .lg .body{display:grid;gap:12px;padding-top:14px}
+/* Brand revenue section */
+.tabs{margin-bottom:16px}
+.tabs .seg button{display:inline-flex;align-items:center;gap:8px}
+.tbadge{font:700 12px var(--fh);border-radius:99px;padding:1px 8px;background:var(--red-bg);color:var(--red);border:1px solid rgba(238,139,128,.3)}
+.ck-red{background:var(--red-bg);color:var(--red);border-color:rgba(238,139,128,.3)}
+.ck-ok{background:var(--g-bg);color:var(--gl);border-color:rgba(0,158,93,.4)}
+.ck-unk{background:var(--grey-bg);color:var(--mute);border-color:var(--line)}
+.neg{color:var(--red)}.pos{color:var(--gl)}.zero{color:var(--dim)}
+.rvhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 14px;margin:0 0 12px}
+.rvhead h2{margin:0}
+.tw{overflow-x:auto}
+table.bt{width:100%;border-collapse:collapse;font-size:14px}
+table.bt th{color:var(--dim);font-weight:600;font-size:12px;text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line2);white-space:nowrap}
+table.bt td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+table.bt .n{text-align:right;padding-right:0;padding-left:12px;white-space:nowrap}
+table.bt td.bn{font:700 15px var(--fh);overflow-wrap:anywhere}
+table.bt tr:last-child td{border-bottom:0}
+table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-bottom:0}
+@media(max-width:600px){
+ table.bt thead{display:none}
+ table.bt,table.bt tbody,table.bt tfoot,table.bt tr,table.bt td{display:block;width:100%}
+ table.bt tr{padding:12px 0;border-bottom:1px solid var(--line)}
+ table.bt tr:last-child{border-bottom:0}
+ table.bt td{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:14px;align-items:baseline;text-align:right}
+ table.bt td.bn{font-size:16px;text-align:left;padding-bottom:6px;display:block}
+ table.bt td[data-l]::before{content:attr(data-l);color:var(--dim);font-size:12.5px;font-weight:500;text-align:left;flex:none}
+ table.bt .n{padding:3px 0}
+ table.bt tfoot tr{border-top:1px solid var(--line2);border-bottom:0}
+}
+.cks{display:grid;gap:10px}
+.cks .card summary{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding-right:44px}
+.cks .ct{font:700 15.5px var(--fh);letter-spacing:-.01em}
+.cks .cn{font:800 18px var(--fh);text-align:right;align-self:center;white-space:nowrap}
+.cks .cn.z{color:var(--dim);font-weight:600;font-size:14px}
+.cks .row2{grid-column:1/-1;margin-top:0}
+.cks .body{padding-top:12px}
+.cks .tw{margin-top:6px}
+.cks table.t td,.cks table.t th{padding:6px 16px 6px 0;white-space:nowrap}
+.cks table.t th{text-transform:capitalize}
+.cks table.t td.tx{white-space:normal;min-width:200px}
+.ckn{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.rv-small{display:grid;gap:12px}
 </style>
 </head>
 <body>
@@ -150,6 +192,8 @@ details>summary.small{cursor:pointer;margin-top:8px}
     <div class="brandmark"><div class="logo" aria-hidden="true">WW</div><div><h1>WW Sales Board</h1><div class="sub">Internal. Whitelist Wealth brand calls, from the closer EOC form. Dates are the "Date call was taken" on the form.</div></div></div>
     <div class="hr"><div class="small" id="fresh">Not loaded yet</div><button class="btn" id="refresh" type="button">Refresh</button></div>
   </header>
+  <div class="tabs"><div class="seg" id="tabs" role="group" aria-label="Board section"><button type="button" data-t="sales" aria-pressed="true">Sales</button><button type="button" data-t="rev" aria-pressed="false">Brand revenue<span class="tbadge" id="rbadge" hidden></span></button></div></div>
+  <div id="salesv">
   <div id="status"></div>
   <div id="main" hidden>
     <div class="bar-row">
@@ -168,6 +212,21 @@ details>summary.small{cursor:pointer;margin-top:8px}
     <div class="filters"><div><label for="f-out">Outcome</label><select id="f-out"><option value="">All</option></select></div><div><label for="f-q">Search brand, email, notes</label><input id="f-q" type="search" placeholder="Search"></div></div>
     <div class="small" id="shown" style="margin-bottom:10px"></div>
     <div id="log"></div>
+  </div>
+  </div>
+  <div id="rev" hidden>
+    <div id="rstatus"></div>
+    <div id="rmain" hidden>
+      <div class="rvhead"><h2>Brand revenue</h2><div class="small" id="rasof"></div></div>
+      <div class="kpis s" id="rkpis"></div>
+      <div class="grid2">
+        <div class="panel"><h3>GMV by month</h3><div class="cap">GMV the fees were based on, by GMV month.</div><div id="rg1"></div></div>
+        <div class="panel"><h3>Our GMV share by month</h3><div class="cap">Our share due on GMV fees, by GMV month.</div><div id="rg2"></div></div>
+      </div>
+      <div class="panel"><h3>Our share by brand</h3><div class="cap">Ranked by share due. Variance is paid minus due, so a negative number is owed to us.</div><div id="rbrand"></div></div>
+      <div class="panel"><h3>Brands</h3><div class="cap">Contracted GMV rate, latest statement line and what is due and paid.</div><div id="rtable"></div></div>
+      <div class="panel"><h3>Checks</h3><div class="cap">Eleven checks against the contract. Open one to see the items behind it.</div><div id="rchecks"></div></div>
+    </div>
   </div>
   <div class="tip" id="tip" hidden></div>
 </div>
@@ -217,6 +276,7 @@ details>summary.small{cursor:pointer;margin-top:8px}
   async function load() {
     $("refresh").disabled = true; $("fresh").textContent = "Loading...";
     try {
+      loadRevenue();   // runs in parallel with the sales fetch; never throws into it
       if (!KEY) { setStatus("<h2>Private board</h2><p>Open this board from the team's link (it carries the access key).</p>", "err"); $("fresh").textContent = ""; return; }
       var r = await fetch(FEED + "?view=sales&key=" + encodeURIComponent(KEY) + "&t=" + Date.now(), { cache: "no-store" });
       var txt = await r.text(), d = null; try { d = JSON.parse(txt); } catch (e) {}
@@ -368,6 +428,137 @@ details>summary.small{cursor:pointer;margin-top:8px}
         '<div class="body">' + f("Outcome as logged", esc(c.outcome)) + f("Brand email", c.email ? '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "") + f("Notes", esc(c.notes)) + f("Fathom", link) + f("Logged at", esc(c.ts)) + "</div></details>";
     }).join("") : '<div class="empty">No calls match.</div>';
   }
+
+  /* ---------- Brand revenue (feed view=revenue) ---------- */
+  var REV = null, tab = "sales";
+  var CHK_N = 11;
+  function sm(n, cents) {   // signed money; whole dollars unless there are cents
+    n = Number(n) || 0; var a = Math.abs(n), whole = Math.abs(a - Math.round(a)) < .005;
+    return (n < -.004 ? "-" : "") + "$" + (whole && !cents ? Math.round(a).toLocaleString("en-US") : a.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  }
+  function kfmt(v) { v = Math.abs(v); return v >= 1e6 ? "$" + +(v / 1e6).toFixed(1) + "M" : v >= 1000 ? "$" + +(v / 1000).toFixed(v >= 10000 ? 0 : 1) + "k" : "$" + Math.round(v); }
+  function mLabel(m) { if (!/^\d{4}-\d{2}$/.test(m || "")) return m || "Unknown"; return new Date(m + "-15T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "short", year: "numeric" }); }
+  function vcls(v) { return v < -.004 ? "neg" : v > .004 ? "pos" : "zero"; }
+  function rpct(r) { return r == null || r === "" ? "Unknown" : +(Number(r) * 100).toFixed(2) + "%"; }
+  function dShort(k) { return k ? kLabel(k) : "None yet"; }
+
+  function revCard(msg) {
+    REV = null; $("rmain").hidden = true; $("rbadge").hidden = true;
+    $("rstatus").innerHTML = '<div class="msg"><h2>Revenue ledger not connected yet</h2><p>' + (msg || "The Brand Revenue sheet is not linked to this board yet, so there are no revenue numbers to show.") + " Sales still works. Press Refresh to check again.</p></div>";
+  }
+  async function loadRevenue() {
+    try {
+      if (!KEY) { revCard("Open this board from the team's link to see revenue."); return; }
+      var r = await fetch(FEED + "?view=revenue&key=" + encodeURIComponent(KEY) + "&t=" + Date.now(), { cache: "no-store" });
+      var txt = await r.text(), d = null; try { d = JSON.parse(txt); } catch (e) {}
+      if (!d || d.error || !d.totals || !Array.isArray(d.checks)) { revCard(); return; }
+      REV = d; $("rstatus").innerHTML = ""; $("rmain").hidden = false;
+      var red = d.checks.filter(function (c) { return c.status === "red"; }).length;
+      $("rbadge").hidden = !red; $("rbadge").textContent = red + " red";
+      renderRev();
+    } catch (e) { revCard(); }
+  }
+
+  function bars(items, id, c1, c2, label) {
+    if (!items.length) return '<div class="empty">Nothing logged yet.</div>';
+    var W = Math.max(260, $(id).clientWidth || 300), H = 210, ml = 46, mr = 4, mt = 18, mb = 28, pw = W - ml - mr, ph = H - mt - mb, n = items.length, bw = pw / n, barW = Math.max(6, Math.min(44, bw * .62));
+    var mx = items.reduce(function (m, o) { return Math.max(m, o.v); }, 0) || 1000, step = Math.pow(10, Math.floor(Math.log10(mx))); mx = Math.ceil(mx / step) * step;
+    var y = function (v) { return mt + ph - v / mx * ph; }, gid = "g" + id;
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(label) + '"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>';
+    [0, mx / 2, mx].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="rgba(242,238,226,.10)"' + (t ? ' stroke-dasharray="3 4"' : "") + '/><text x="' + (ml - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end" font-size="11" fill="#8F8A7C">' + kfmt(t) + "</text>"; });
+    var every = Math.ceil(n / Math.max(1, Math.floor(pw / 62)));
+    items.forEach(function (o, i) {
+      var cx = ml + bw * i + bw / 2;
+      if (o.v > 0) { var top = y(o.v), h = y(0) - top, r = Math.min(6, h); s += '<path d="M' + (cx - barW / 2) + "," + y(0) + "V" + (top + r) + "Q" + (cx - barW / 2) + "," + top + " " + (cx - barW / 2 + r) + "," + top + "H" + (cx + barW / 2 - r) + "Q" + (cx + barW / 2) + "," + top + " " + (cx + barW / 2) + "," + (top + r) + "V" + y(0) + 'Z" fill="url(#' + gid + ')"/>';
+        if (barW >= 28) s += '<text x="' + cx + '" y="' + (top - 6) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#F2EEE2">' + kfmt(o.v) + "</text>"; }
+      if (i % every === 0) s += '<text x="' + cx + '" y="' + (H - 9) + '" text-anchor="middle" font-size="11" fill="#8F8A7C">' + esc(o.l) + "</text>";
+      s += '<rect x="' + (ml + bw * i) + '" y="' + mt + '" width="' + bw + '" height="' + ph + '" fill="transparent" tabindex="0" data-tip="' + esc(o.tip) + '" aria-label="' + esc(o.tip) + '"/>';
+    });
+    return '<div class="chart">' + s + "</svg></div>" +
+      '<details><summary class="small">Table view</summary><table class="t" style="width:auto"><tr><th>Month</th><th class="n">' + esc(label) + "</th></tr>" + items.slice().reverse().map(function (o) { return "<tr><td>" + esc(o.l) + '</td><td class="n">' + sm(o.v) + "</td></tr>"; }).join("") + "</table></details>";
+  }
+
+  function renderRev() {
+    var d = REV; if (!d) return;
+    var T = d.totals, rr = d.run_rate || {}, G = (d.gmv && d.gmv.by_month) || [];
+    $("rasof").textContent = "Ledger as of " + (d.today ? kLabel(d.today, true) : "today") + " · cash basis, in USD";
+    var gap = -(T.variance || 0), nowM = azKey(new Date()).slice(0, 7);
+    var gm = G.filter(function (g) { return g.gmv_month === nowM; })[0], gdesc;
+    if (gm) gdesc = "GMV " + sm(gm.gmv) + " · " + mLabel(nowM);
+    else { var last = G.filter(function (g) { return /^\d{4}-\d{2}$/.test(g.gmv_month); }).sort(function (a, b) { return a.gmv_month < b.gmv_month ? 1 : -1; })[0]; gdesc = last ? "None yet. Latest: " + mLabel(last.gmv_month) + " " + sm(last.share_due) : "No GMV fees logged yet"; }
+    var due = T.share_due || 0, paidPct = due > 0 ? (T.share_paid || 0) / due * 100 : 0;
+    var rec = (T.recurring_share_pct || 0) * 100;
+    $("rkpis").innerHTML =
+      kpi("Our share due", sm(T.share_due), "Paid " + sm(T.share_paid) + ", " + (due > 0 ? Math.round(paidPct) + "% settled" : "nothing due yet"), { hero: 1, bar: paidPct }) +
+      kpi("Gap, owed to us", gap > .004 ? sm(gap) : gap < -.004 ? "+" + sm(-gap) : "$0", gap > .004 ? "Share due minus paid" : gap < -.004 ? "Paid ahead of what is due" : "Paid up") +
+      kpi("Recurring share", Math.round(rec) + "%", sm(T.recurring_share_due) + " recurring, " + sm(T.at_close_share_due) + " at close", { bar: rec }) +
+      kpi("Our GMV income, this month", sm(gm ? gm.share_due : 0), gdesc) +
+      kpi("Monthly run rate", sm(rr.implied_monthly), (rr.active_brands != null ? rr.active_brands + " active brand" + (rr.active_brands === 1 ? "" : "s") + ", " : "") + sm(rr.retainer_share_monthly) + " retainers + " + sm(rr.gmv_share_last_month) + " GMV") +
+      kpi("Cash at close", sm(T.at_close_cash), "Retainer month 1. Recurring cash " + sm(T.recurring_cash)) +
+      kpi("Smart retainer", sm(T.smart_retainer), "Logged, 0% share");
+    var gs = G.slice().sort(function (a, b) { return a.gmv_month === "unknown" ? 1 : b.gmv_month === "unknown" ? -1 : a.gmv_month < b.gmv_month ? -1 : 1; });
+    $("rg1").innerHTML = bars(gs.map(function (g) { return { l: mLabel(g.gmv_month), v: g.gmv || 0, tip: mLabel(g.gmv_month) + ": GMV " + sm(g.gmv) + ", fees received " + sm(g.fee_received) }; }), "rg1", "#B7C8D6", "#5E7487", "GMV");
+    $("rg2").innerHTML = bars(gs.map(function (g) { return { l: mLabel(g.gmv_month), v: g.share_due || 0, tip: mLabel(g.gmv_month) + ": our share " + sm(g.share_due) + " on GMV " + sm(g.gmv) }; }), "rg2", "#3FD497", "#007A48", "Our share");
+    brandRows();
+    $("rchecks").innerHTML = checksHTML(d.checks);
+  }
+
+  function brandRows() {
+    var d = REV, by = {}, meta = {}, lastD = {};
+    (d.by_brand || []).forEach(function (b) { by[b.brand] = b; });
+    (d.brands || []).forEach(function (b) { meta[b.brand] = b; });
+    (d.lines || []).forEach(function (l) { if (l.date && (!lastD[l.brand] || l.date > lastD[l.brand])) lastD[l.brand] = l.date; });
+    var names = {}; Object.keys(by).concat(Object.keys(meta)).forEach(function (n) { names[n] = 1; });
+    var rows = Object.keys(names).map(function (n) {
+      var b = by[n] || {}, m = meta[n] || {};
+      return { n: n, status: b.status || m.status || "", rate: m.gmv_rate, last: lastD[n] || "", due: b.share_due || 0, paid: b.share_paid || 0, v: b.variance || 0, terms: m.fee_terms_status };
+    }).sort(function (a, b) { return b.due - a.due || (a.n < b.n ? -1 : 1); });
+    if (!rows.length) { $("rbrand").innerHTML = '<div class="empty">No brands yet.</div>'; $("rtable").innerHTML = '<div class="empty">No brands yet.</div>'; return; }
+    var top = rows[0].due || 1;
+    $("rbrand").innerHTML = '<div class="rk">' + rows.filter(function (r) { return r.due || r.paid; }).map(function (r, i) {
+      var cell = function (l, v, c) { return "<div><span>" + l + '</span><b class="' + (c || "") + '">' + v + "</b></div>"; };
+      return '<div class="rkr"><div class="rkh"><span class="rkn" aria-label="Rank ' + (i + 1) + '">' + (i + 1) + "</span><b>" + esc(r.n) + '</b><span class="cashv">' + sm(r.due) + '</span></div><div class="rkb" role="img" aria-label="' + esc(r.n) + " share due " + sm(r.due) + '"><i style="width:' + Math.max(0, Math.min(100, r.due / top * 100)) + '%"></i></div><div class="rks" style="grid-template-columns:repeat(3,1fr)">' +
+        cell("Due", sm(r.due)) + cell("Paid", sm(r.paid)) + cell("Variance", sm(r.v), vcls(r.v)) + "</div></div>";
+    }).join("") + "</div>" || '<div class="empty">Nothing due yet.</div>';
+    if (!$("rbrand").innerHTML.replace(/<[^>]+>/g, "").trim()) $("rbrand").innerHTML = '<div class="empty">Nothing due yet.</div>';
+    var tot = rows.reduce(function (a, r) { a.due += r.due; a.paid += r.paid; a.v += r.v; return a; }, { due: 0, paid: 0, v: 0 });
+    $("rtable").innerHTML = '<div class="tw"><table class="bt"><thead><tr><th>Brand</th><th class="n">GMV rate</th><th class="n">Last statement</th><th class="n">Due</th><th class="n">Paid</th><th class="n">Variance</th></tr></thead><tbody>' + rows.map(function (r) {
+      return '<tr><td class="bn">' + esc(r.n) + (r.status && r.status !== "Active" ? ' <span class="chip ck-unk" style="margin-left:6px">' + esc(r.status) + "</span>" : "") + '</td><td class="n" data-l="GMV rate">' + esc(rpct(r.rate)) + '</td><td class="n" data-l="Last statement">' + esc(dShort(r.last)) + '</td><td class="n" data-l="Due">' + sm(r.due) + '</td><td class="n" data-l="Paid">' + sm(r.paid) + '</td><td class="n ' + vcls(r.v) + '" data-l="Variance">' + sm(r.v) + "</td></tr>";
+    }).join("") + '</tbody><tfoot><tr><td class="bn">Total</td><td class="n"></td><td class="n"></td><td class="n" data-l="Due">' + sm(tot.due) + '</td><td class="n" data-l="Paid">' + sm(tot.paid) + '</td><td class="n ' + vcls(tot.v) + '" data-l="Variance">' + sm(tot.v) + "</td></tr></tfoot></table></div>";
+  }
+
+  var MONEYK = /amount|interest|cash|ledger|difference|owed/;
+  function cellVal(k, v) {
+    if (v == null || v === "") return "";
+    if (typeof v === "number") return /rate/.test(k) ? rpct(v) : MONEYK.test(k) ? sm(v, true) : String(v);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return kLabel(v);
+    return String(v);
+  }
+  function checksHTML(list) {
+    var order = { red: 0, unknown: 1, ok: 2 };
+    var cs = list.map(function (c, i) { c._i = i; return c; }).sort(function (a, b) { return (order[a.status] != null ? order[a.status] : 1) - (order[b.status] != null ? order[b.status] : 1) || a._i - b._i; });
+    var n = { red: 0, ok: 0, unknown: 0 }; cs.forEach(function (c) { n[c.status in n ? c.status : "unknown"]++; });
+    var head = '<div class="ckn"><span class="chip ck-red">' + n.red + " red</span><span class=\"chip ck-ok\">" + n.ok + ' ok</span><span class="chip ck-unk">' + n.unknown + " unknown</span></div>";
+    return head + '<div class="cks">' + cs.map(function (c) {
+      var st = c.status === "red" ? "red" : c.status === "ok" ? "ok" : "unk", lab = st === "red" ? "Red" : st === "ok" ? "OK" : "Unknown";
+      var items = c.items || [], body = "";
+      if (c.error) body += '<div class="small" style="margin-bottom:6px">' + esc(c.error) + "</div>";
+      if (items.length) {
+        var keys = []; items.forEach(function (it) { Object.keys(it).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
+        body += '<div class="tw"><table class="t"><tr>' + keys.map(function (k) { return "<th" + (items.some(function (it) { return typeof it[k] === "number"; }) ? ' class="n"' : "") + ">" + esc(k.replace(/_/g, " ")) + "</th>"; }).join("") + "</tr>" +
+          items.map(function (it) { return "<tr>" + keys.map(function (k) { var num = typeof it[k] === "number"; return "<td" + (num ? ' class="n"' : k === "reason" ? ' class="tx"' : "") + ">" + esc(cellVal(k, it[k])) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div>";
+      } else if (!c.error) body += '<div class="small">' + (st === "ok" ? "Nothing to flag." : "No items listed.") + "</div>";
+      return '<details class="card"' + (st === "red" ? "" : "") + "><summary><div class=\"row1\"><span class=\"ct\">" + esc(c.label || c.id) + '</span><span class="chip ck-' + st + '">' + lab + '</span></div><span class="cn' + (c.count ? "" : " z") + '">' + (c.count ? c.count + (c.count === 1 ? " item" : " items") : st === "unknown" ? "Not checked" : "0 items") + '</span><div class="row2">' + esc(c.rule || "") + '</div></summary><div class="body">' + body + "</div></details>";
+    }).join("") + "</div>";
+  }
+
+  function setTab(t) {
+    tab = t; $("salesv").hidden = t !== "sales"; $("rev").hidden = t !== "rev";
+    Array.prototype.forEach.call($("tabs").querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-t") === t ? "true" : "false"); });
+    if (t === "rev") renderRev(); else if (!$("main").hidden) { var S = sets(); $("cashchart").innerHTML = cashChart(S, weekly(S)); }
+  }
+  $("tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setTab(b.getAttribute("data-t")); });
+  var rrt; window.addEventListener("resize", function () { clearTimeout(rrt); rrt = setTimeout(function () { if (tab === "rev") renderRev(); }, 150); });
 
   $("refresh").addEventListener("click", load);
   $("period").addEventListener("click", function (e) {
