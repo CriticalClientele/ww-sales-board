@@ -47,7 +47,7 @@ input[type=date]{color-scheme:dark}
 .kpi .v,.count .v{font:800 34px/1.1 var(--fh);letter-spacing:-.025em;margin:8px 0 6px;color:var(--ink)}
 .kpi .d,.count .d{font-size:12.5px;color:var(--dim);min-height:18px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .dl{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap}
-.dl.up{background:var(--g-bg);color:var(--gl)}.dl.dn{background:var(--red-bg);color:var(--red)}.dl.fl{background:var(--grey-bg);color:var(--mute)}
+.dl.up{background:var(--g-bg);color:var(--gl)}.dl.dn{background:var(--red-bg);color:var(--red)}.dl.ne{background:var(--grey-bg);color:var(--mute)}
 .mbar{height:5px;border-radius:99px;background:var(--grey-bg);overflow:hidden;margin-top:10px}
 .mbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gd),var(--gl))}
 .kpi.hero{background:radial-gradient(420px 160px at 100% 0,rgba(0,158,93,.22),transparent 70%),linear-gradient(180deg,var(--s2),var(--s1));border-color:rgba(0,158,93,.35)}
@@ -71,7 +71,7 @@ input[type=date]{color-scheme:dark}
 .body{border-top:1px solid var(--line);padding:6px 16px 16px}
 .fl{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}
 .fv{font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--ink)}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;padding:14px;margin-bottom:12px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;padding:14px;margin-bottom:12px}
 .filters label,label.small{font-size:12px;color:var(--mute);display:block;margin-bottom:4px;font-weight:500}
 .filters select,.filters input{width:100%}
 .msg{padding:18px;margin:14px 0;border-style:dashed;border-color:var(--line2)}
@@ -259,7 +259,7 @@ details>summary.small{cursor:pointer;margin-top:8px}
   /* d may hold several parts split by " · ". Arrow parts become colored pills (the arrow keeps it readable without color). */
   function dHTML(d) {
     return String(d || "").split(" · ").filter(Boolean).map(function (p) {
-      var c = p.charAt(0) === "▲" ? "up" : p.charAt(0) === "▼" ? "dn" : p === "no change" ? "fl" : "";
+      var c = p.charAt(0) === "▲" ? "up" : p.charAt(0) === "▼" ? "dn" : p === "no change" ? "ne" : "";
       return c ? '<span class="dl ' + c + '">' + esc(p) + "</span>" : "<span>" + esc(p) + "</span>";
     }).join("");
   }
