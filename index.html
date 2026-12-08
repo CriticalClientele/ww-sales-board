@@ -159,6 +159,8 @@ table.bt td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertica
 table.bt .n{text-align:right;padding-right:0;padding-left:12px;white-space:nowrap}
 table.bt td.bn{font:700 15px var(--fh);overflow-wrap:anywhere}
 table.bt tr:last-child td{border-bottom:0}
+table.bt .cl{padding-left:28px}
+@media(max-width:600px){table.bt .cl{padding-left:0}}
 table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-bottom:0}
 @media(max-width:600px){
  table.bt thead{display:none}
@@ -184,6 +186,20 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
 .cks table.t td.tx{white-space:normal;min-width:200px}
 .ckn{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .rv-small{display:grid;gap:12px}
+/* Offer + GMV on closed calls */
+.o-strat{background:rgba(205,185,140,.13);color:var(--sand);border-color:rgba(205,185,140,.3)}
+.o-creat{background:var(--slate-bg);color:var(--slate);border-color:rgba(157,177,194,.3)}
+.o-oth{background:var(--grey-bg);color:var(--mute);border-color:var(--line)}
+.gmvl{font-size:13px;color:var(--mute);grid-column:1/-1}
+.gmvl b{color:var(--ink);font-weight:600}
+.ofs{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.ofs ul{list-style:none;margin:0;padding:0;flex:1;min-width:220px;display:grid;gap:2px}
+.ofs li{display:grid;grid-template-columns:12px 1fr auto 56px;gap:10px;align-items:center;font-size:14px;padding:6px 8px;border-radius:8px}
+.ofs li i{width:12px;height:12px;border-radius:4px}
+.ofs li b{font:700 15px var(--fh)}
+.ofs li span{color:var(--dim);font-size:12.5px;text-align:right}
+.ofbar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--grey-bg);gap:2px;flex:1 1 100%}
+.ofbar i{display:block;height:100%}
 </style>
 </head>
 <body>
@@ -208,6 +224,8 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       <div class="panel"><h3>Call outcomes</h3><div class="cap">As logged on the form.</div><div id="outcomes"></div></div>
     </div>
     <div class="panel"><h3>By closer</h3><div class="cap">Ranked by cash. Close rate = closed ÷ calls taken. Show rate = taken ÷ (taken + no-shows).</div><div id="closers"></div></div>
+    <div class="panel"><h3>Offers closed</h3><div class="cap">Closed calls by the offer type the closer logged, for the period and closer chosen above.</div><div id="offers"></div></div>
+    <div class="panel"><h3>GMV deals</h3><div class="cap">Closed brands with a GMV fee logged on the EOC form. GMV $ comes from the Brand revenue tab once statements are logged.</div><div id="gmvdeals"></div></div>
     <h2>Call log</h2>
     <div class="filters"><div><label for="f-out">Outcome</label><select id="f-out"><option value="">All</option></select></div><div><label for="f-q">Search brand, email, notes</label><input id="f-q" type="search" placeholder="Search"></div></div>
     <div class="small" id="shown" style="margin-bottom:10px"></div>
@@ -239,6 +257,14 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
   var OUT = { closed: "Closed", notclosed: "Taken, not closed", follow: "Follow-up", noshow: "No-show", resched: "Rescheduled", cancel: "Cancelled", other: "Other" };
   var OCOL = { closed: "#009E5D", notclosed: "#EE8B80", follow: "#E6B450", noshow: "#8F8A7C", resched: "#CDB98C", cancel: "#9DB1C2", other: "#5E5A50" };
   var TAKEN = { closed: 1, notclosed: 1, follow: 1 };
+  var AGENCY_GMV_SHARE = 0.25;   // our share of the GMV fee, signed Brand Agency contract 4.1
+
+  /* offer: "Creative strategist" / "Creators only" (raw value is displayed); gmv_pct: free text like "1", "1%", "2.5%" */
+  function offerKind(s) { s = String(s || "").trim(); if (!s) return ""; return /strateg/i.test(s) ? "strat" : /creator/i.test(s) ? "creat" : "oth"; }
+  function parseGmv(s) { var m = String(s == null ? "" : s).replace(/,/g, "").match(/\d+(?:\.\d+)?|\.\d+/); if (!m) return null; var v = parseFloat(m[0]); return isFinite(v) && v >= 0 && v <= 100 ? v : null; }
+  function fmtPct(v) { return v == null ? "—" : +v.toFixed(3) + "%"; }
+  function shareOf(v) { return v == null ? null : v * AGENCY_GMV_SHARE; }
+  var OFFCLS = { strat: "o-strat", creat: "o-creat", oth: "o-oth" }, OFFCOL = { strat: "#CDB98C", creat: "#9DB1C2", oth: "#8F8A7C" };
 
   /* key: arrives after #k= in the link, kept in this browser only, removed from the address bar */
   var KEY = (function () {
@@ -283,7 +309,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       if (!d || !Array.isArray(d.calls)) { $("main").hidden = true; setStatus("<h2>Access key not accepted</h2><p>The link's key does not match the one set in the capture script. Open the board from the team's current link.</p>", "err"); $("fresh").textContent = "Load failed"; try { localStorage.removeItem("wws_key"); } catch (e) {} return; }
       var errs = d.calls.filter(function (c) { return c._error; });
       calls = d.calls.filter(function (c) { return !c._error; }).map(function (c) {
-        c._k = dayKey(c.date) || dayKey(c.ts); c._o = outcome(c.outcome); c._cash = parseFloat(String(c.cash || "").replace(/[^0-9.]/g, "")) || 0; return c;
+        c._k = dayKey(c.date) || dayKey(c.ts); c._o = outcome(c.outcome); c._cash = parseFloat(String(c.cash || "").replace(/[^0-9.]/g, "")) || 0; c._ok = offerKind(c.offer); c._gmv = parseGmv(c.gmv_pct); return c;
       });
       apps = (d.apps || []).map(function (a) { var t = Date.parse(a.created_at); a._k = isNaN(t) ? "" : azKey(new Date(t)); return a; });
       $("fresh").textContent = "Updated " + new Date().toLocaleString("en-US", { timeZone: AZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " AZ";
@@ -392,7 +418,25 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
     var oc = {}; S.cur.forEach(function (x) { oc[x._o] = (oc[x._o] || 0) + 1; });
     var ok = Object.keys(OUT).filter(function (k) { return oc[k]; }), tot = ok.reduce(function (m, k) { return m + oc[k]; }, 0);
     $("outcomes").innerHTML = ok.length ? donutHTML(oc, ok, tot) : '<div class="empty">No calls in this period.</div>';
+    renderOffers(S);
     renderLog(S);
+  }
+
+  function renderOffers(S) {
+    var cl = S.cur.filter(function (c) { return c._o === "closed"; }), n = { strat: 0, creat: 0, oth: 0 }, blank = 0;
+    cl.forEach(function (c) { if (c._ok) n[c._ok]++; else blank++; });
+    var tot = n.strat + n.creat + n.oth, names = { strat: "Creative strategist", creat: "Creators only", oth: "Other offer" };
+    if (!tot) $("offers").innerHTML = '<div class="empty">' + (cl.length ? "No offer type was logged on the " + cl.length + " closed call" + (cl.length === 1 ? "" : "s") + " in this period." : "No closed calls in this period.") + "</div>";
+    else {
+      var keys = ["creat", "strat", "oth"].filter(function (k) { return n[k]; });
+      $("offers").innerHTML = '<div class="ofs"><div class="ofbar" role="img" aria-label="Offers closed">' + keys.map(function (k) { return '<i style="width:' + n[k] / tot * 100 + "%;background:" + OFFCOL[k] + '" data-tip="' + esc(names[k] + ": " + n[k] + " (" + pct(n[k], tot) + ")") + '" tabindex="0"></i>'; }).join("") + "</div><ul>" +
+        keys.map(function (k) { return '<li><i style="background:' + OFFCOL[k] + '"></i><div>' + names[k] + "</div><b>" + n[k] + "</b><span>" + pct(n[k], tot) + "</span></li>"; }).join("") + "</ul></div>" +
+        (blank ? '<div class="small" style="margin-top:10px">' + blank + " closed call" + (blank === 1 ? " has" : "s have") + " no offer type logged (older rows) and " + (blank === 1 ? "is" : "are") + " not counted.</div>" : "");
+    }
+    var gd = cl.filter(function (c) { return c._gmv != null; }).sort(function (a, b) { return (b._k + b.ts).localeCompare(a._k + a.ts); });
+    $("gmvdeals").innerHTML = gd.length ? '<div class="tw"><table class="bt"><thead><tr><th>Brand</th><th>Offer</th><th class="n">Brand GMV fee</th><th class="n">Our share of GMV</th><th class="cl">Closer</th><th class="n">Date</th></tr></thead><tbody>' + gd.map(function (c) {
+      return '<tr><td class="bn">' + esc(c.brand || "(no brand name)") + '</td><td data-l="Offer">' + (c._ok ? '<span class="chip ' + OFFCLS[c._ok] + '">' + esc(c.offer) + "</span>" : "—") + '</td><td class="n" data-l="Brand GMV fee">' + fmtPct(c._gmv) + '</td><td class="n" data-l="Our share of GMV">' + fmtPct(shareOf(c._gmv)) + '</td><td class="cl" data-l="Closer">' + esc(c.closer || "—") + '</td><td class="n" data-l="Date">' + esc(c._k ? kLabel(c._k) : "—") + "</td></tr>";
+    }).join("") + "</tbody></table></div>" : '<div class="empty">No closed calls with a GMV fee in this period.</div>';
   }
 
   function cashChart(S, bk) {
@@ -423,8 +467,10 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
     $("log").innerHTML = list.length ? list.map(function (c) {
       var f = function (l, v) { return v ? '<div><div class="fl">' + l + '</div><div class="fv">' + v + "</div></div>" : ""; };
       var link = /^https:\/\//i.test(c.fathom) ? '<a href="' + esc(c.fathom) + '" target="_blank" rel="noopener noreferrer">Open recording</a>' : esc(c.fathom);
-      return '<details class="card lg"><summary><div class="row1"><span class="brand">' + esc(c.brand || "(no brand name)") + '</span><span class="chip o-' + c._o + '">' + esc(OUT[c._o]) + "</span></div>" + (c._cash ? '<span class="cash">' + money(c._cash) + "</span>" : '<span class="cash z">No cash</span>') +
-        '<div class="row2">' + esc(c._k ? kLabel(c._k, true) : c.date) + " · " + esc(c.closer || "no closer") + (c.src !== "WW EOC" ? " · " + esc(c.src) : "") + "</div></summary>" +
+      var closedX = c._o === "closed" ? (c._ok ? '<span class="chip ' + OFFCLS[c._ok] + '">' + esc(c.offer) + "</span>" : "") : "";
+      var gmvX = c._o === "closed" ? '<div class="gmvl">GMV fee <b>' + fmtPct(c._gmv) + "</b> · our share <b>" + fmtPct(shareOf(c._gmv)) + "</b></div>" : "";
+      return '<details class="card lg"><summary><div class="row1"><span class="brand">' + esc(c.brand || "(no brand name)") + '</span><span class="chip o-' + c._o + '">' + esc(OUT[c._o]) + "</span>" + closedX + "</div>" + (c._cash ? '<span class="cash">' + money(c._cash) + "</span>" : '<span class="cash z">No cash</span>') +
+        gmvX + '<div class="row2">' + esc(c._k ? kLabel(c._k, true) : c.date) + " · " + esc(c.closer || "no closer") + (c.src !== "WW EOC" ? " · " + esc(c.src) : "") + "</div></summary>" +
         '<div class="body">' + f("Outcome as logged", esc(c.outcome)) + f("Brand email", c.email ? '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "") + f("Notes", esc(c.notes)) + f("Fathom", link) + f("Logged at", esc(c.ts)) + "</div></details>";
     }).join("") : '<div class="empty">No calls match.</div>';
   }
