@@ -5,97 +5,168 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
 <title>WW Sales Board</title>
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--ink:#1c1b19;--mute:#6b6963;--line:#e2e0da;--accent:#2f5d50;--accent-bg:#e4efeb;
---ok:#1f6b3a;--ok-bg:#e1f1e6;--warn:#8a5a00;--warn-bg:#fbefd2;--bad:#8c2f2f;--bad-bg:#f6dede;--info:#26527d;--info-bg:#e0ebf6;--s1:#257de0;--s2:#f47230}
-@media (prefers-color-scheme:dark){:root{--bg:#141412;--card:#1d1d1a;--ink:#ecebe6;--mute:#a09e96;--line:#34332e;--accent:#8fc5b5;--accent-bg:#233630;
---ok:#8fd4a4;--ok-bg:#1f3326;--warn:#e6c26a;--warn-bg:#382d12;--bad:#e59a9a;--bad-bg:#3a2222;--info:#9cc4ec;--info-bg:#1e2e40;--s1:#338ced;--s2:#e76624}}
+:root{color-scheme:dark;--bg:#0B0A08;--s1:#12100D;--s2:#16140F;--line:rgba(242,238,226,.10);--line2:rgba(242,238,226,.20);--ink:#F2EEE2;--mute:#C2BDAE;--dim:#8F8A7C;
+--g:#009E5D;--gd:#007A48;--gl:#3FD497;--amber:#E6B450;--red:#EE8B80;--slate:#9DB1C2;--sand:#CDB98C;
+--g-bg:rgba(0,158,93,.16);--amber-bg:rgba(230,180,80,.14);--red-bg:rgba(238,139,128,.13);--grey-bg:rgba(242,238,226,.07);--slate-bg:rgba(157,177,194,.14);
+--fh:"Inter Tight","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--fb:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
-header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-h1{font-size:22px;margin:0}
-h2{font-size:16px;margin:18px 0 8px}
-.sub,.small{color:var(--mute);font-size:13px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:15px/1.5 var(--fb);background:radial-gradient(900px 420px at 85% -8%,rgba(0,158,93,.13),transparent 62%),radial-gradient(700px 360px at -5% 0,rgba(0,158,93,.06),transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh;font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 72px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.brandmark{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,var(--g),var(--gd));display:grid;place-items:center;font:800 15px var(--fh);color:#04140D;letter-spacing:-.02em;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset,0 6px 18px -6px rgba(0,158,93,.7)}
+h1{font:800 22px/1.15 var(--fh);margin:0;letter-spacing:-.02em}
+h2{font:700 13px var(--fh);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:26px 0 10px}
+.sub,.small{color:var(--dim);font-size:13px}
+.sub{margin-top:2px;max-width:60ch}
+.hr{display:flex;align-items:center;gap:12px;text-align:right}
 button,select,input{font:inherit;color:inherit}
-.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
-@media (prefers-color-scheme:dark){.btn{color:#0e1a16}}
-.btn:disabled{opacity:.6;cursor:default}
-.bar-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
-.seg button{background:transparent;border:0;padding:9px 14px;min-height:44px;cursor:pointer;border-right:1px solid var(--line)}
-.seg button:last-child{border-right:0}
-.seg button[aria-pressed=true]{background:var(--accent-bg);font-weight:700}
-select{padding:9px 8px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.kpi .l{font-size:12px;color:var(--mute)}
-.kpi .v{font-size:25px;font-weight:700;line-height:1.15}
-.kpi .d{font-size:12px;color:var(--mute);min-height:16px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
-.panel h3{margin:0 0 2px;font-size:15px}
-.panel .cap{font-size:13px;color:var(--mute);margin-bottom:8px}
-.empty{color:var(--mute);padding:10px 0;font-size:14px}
-.fn{display:grid;grid-template-columns:140px 1fr;gap:4px 10px;align-items:center;font-size:14px}
-.fn .bar{background:var(--bg);border-radius:4px;height:26px}
-.fn .bar i{display:block;height:100%;background:var(--s1);border-radius:0 4px 4px 0;min-width:2px}
-.fnv{font-size:13px;color:var(--mute);grid-column:2;margin:-2px 0 6px}
-.chart svg{display:block;max-width:100%}
-.chart [data-tip]:focus{outline:2px solid var(--ink);outline-offset:1px}
-table.t{border-collapse:collapse;width:100%;font-size:14px}
-table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 8px 7px 0;text-align:left;white-space:nowrap}
-table.t th{font-size:12px;color:var(--mute);font-weight:600}
-table.t td.n,table.t th.n{text-align:right}
-.tw{overflow-x:auto}
-.ob{display:grid;grid-template-columns:150px 1fr 40px;gap:6px 10px;align-items:center;font-size:14px}
-.ob .bar{background:var(--bg);height:14px;border-radius:3px}
-.ob .bar i{display:block;height:100%;background:var(--s1);border-radius:0 3px 3px 0;min-width:2px}
-.ob b{text-align:right}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
-.card summary{list-style:none;cursor:pointer;padding:12px 14px;min-height:48px}
+.btn{background:linear-gradient(180deg,var(--g),var(--gd));color:#F2EEE2;border:0;border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer;font-weight:600;box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 6px 16px -8px rgba(0,158,93,.8);transition:filter .15s,transform .05s}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--gl);outline-offset:2px}
+.bar-row,.an-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;padding:3px;background:var(--s1);gap:2px}
+.seg button{background:transparent;border:0;padding:8px 14px;min-height:40px;cursor:pointer;border-radius:8px;color:var(--mute);font-weight:500;transition:background .15s,color .15s}
+.seg button:hover{color:var(--ink);background:var(--grey-bg)}
+.seg button[aria-pressed=true]{background:var(--g-bg);color:var(--gl);font-weight:700;box-shadow:0 0 0 1px rgba(0,158,93,.45) inset}
+select,.filters input{padding:9px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--s1);color:var(--ink);appearance:none;-webkit-appearance:none}
+select{padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 17px) 52%,calc(100% - 12px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+select:hover,.filters input:hover{border-color:var(--line2)}
+select option{background:#16140F;color:var(--ink)}
+::placeholder{color:var(--dim)}
+input[type=date]{color-scheme:dark}
+.kpis,.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin-bottom:12px}
+.kpi,.count,.panel,.card,.up,.filters,.msg{background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 0 rgba(255,255,255,.035) inset,0 10px 28px -16px rgba(0,0,0,.8)}
+.kpi,.count{padding:16px 16px 14px;position:relative;overflow:hidden;min-width:0}
+.kpi .l,.count .l{font-size:12.5px;color:var(--mute);font-weight:500;display:flex;align-items:center;gap:7px}
+.kpi .v,.count .v{font:800 34px/1.1 var(--fh);letter-spacing:-.025em;margin:8px 0 6px;color:var(--ink)}
+.kpi .d,.count .d{font-size:12.5px;color:var(--dim);min-height:18px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dl{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.dl.up{background:var(--g-bg);color:var(--gl)}.dl.dn{background:var(--red-bg);color:var(--red)}.dl.ne{background:var(--grey-bg);color:var(--mute)}
+.mbar{height:5px;border-radius:99px;background:var(--grey-bg);overflow:hidden;margin-top:10px}
+.mbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gd),var(--gl))}
+.kpi.hero{background:radial-gradient(420px 160px at 100% 0,rgba(0,158,93,.22),transparent 70%),linear-gradient(180deg,var(--s2),var(--s1));border-color:rgba(0,158,93,.35)}
+.kpi.hero .v{font-size:44px}
+.panel{padding:18px 18px 16px;margin-bottom:14px}
+.panel h3{margin:0 0 2px;font:700 16px var(--fh);letter-spacing:-.01em}
+.panel .cap{font-size:13px;color:var(--dim);margin-bottom:14px;max-width:80ch}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap;line-height:1.3;border:1px solid transparent}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.card{margin-bottom:10px;overflow:hidden;transition:border-color .15s,background .15s}
+.card:hover{border-color:var(--line2);background:linear-gradient(180deg,#1b1812,var(--s1))}
+.card[open]{border-color:rgba(0,158,93,.4)}
+.card summary{list-style:none;cursor:pointer;padding:14px 16px;min-height:56px;position:relative}
 .card summary::-webkit-details-marker{display:none}
-.row1{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.brand{font-weight:700;font-size:17px;margin-right:4px;overflow-wrap:anywhere}
-.row2{margin-top:4px;color:var(--mute);font-size:14px}
-.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;white-space:nowrap}
-.o-closed{background:var(--ok-bg);color:var(--ok)}.o-notclosed{background:var(--bad-bg);color:var(--bad)}.o-follow{background:var(--warn-bg);color:var(--warn)}
-.o-noshow{background:var(--line);color:var(--mute)}.o-resched,.o-cancel,.o-other{background:var(--info-bg);color:var(--info)}
-.cash{font-weight:700}
-.body{border-top:1px solid var(--line);padding:10px 14px 14px;display:grid;gap:10px}
-.fl{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
-.fv{font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}
-.filters input,.filters select{width:100%}
-.filters input{padding:9px 8px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
-.msg{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:16px;margin:12px 0}
-.msg h2{margin-top:0}
-.err{border-color:var(--bad);border-style:solid}
-a{color:var(--accent)}
-.tip{position:fixed;z-index:20;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;pointer-events:none;max-width:260px}
+.card summary::after{content:"";position:absolute;right:16px;top:22px;width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);transition:transform .15s}
+.card[open] summary::after{transform:rotate(-135deg);top:26px}
+.card summary:hover::after{border-color:var(--ink)}
+.brand{font:700 17px var(--fh);letter-spacing:-.01em;margin-right:4px;overflow-wrap:anywhere}
+.row1{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row2{margin-top:5px;color:var(--mute);font-size:13.5px;overflow-wrap:anywhere}
+.body{border-top:1px solid var(--line);padding:6px 16px 16px}
+.fl{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}
+.fv{font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--ink)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;padding:14px;margin-bottom:12px}
+.filters label,label.small{font-size:12px;color:var(--mute);display:block;margin-bottom:4px;font-weight:500}
+.filters select,.filters input{width:100%}
+.msg{padding:18px;margin:14px 0;border-style:dashed;border-color:var(--line2)}
+.msg h2{margin-top:0;text-transform:none;letter-spacing:0;font-size:17px;color:var(--ink)}
+.msg ol{padding-left:20px;margin:6px 0}
+.msg code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:13px;border:1px solid var(--line)}
+.err{border-color:rgba(238,139,128,.5);border-style:solid;background:linear-gradient(180deg,rgba(238,139,128,.08),var(--s1))}
+a{color:var(--gl)}
+.empty,.an-empty{color:var(--dim);padding:14px 0;font-size:14px}
+.chart svg{display:block;max-width:100%}
+.chart [data-tip]:focus{outline:2px solid var(--gl);outline-offset:1px}
+table.tv,table.t{border-collapse:collapse;font-size:13px;margin-top:8px}
+table.tv td,table.tv th,table.t td,table.t th{border-bottom:1px solid var(--line);padding:5px 14px 5px 0;text-align:left}
+table.t th,table.tv th{color:var(--dim);font-weight:600;font-size:12px}
+table.t td.n,table.t th.n{text-align:right}
+details>summary.small{cursor:pointer;margin-top:8px}
+.tip{position:fixed;z-index:20;background:#F2EEE2;color:#0B0A08;font-size:13px;font-weight:500;padding:7px 10px;border-radius:8px;pointer-events:none;max-width:280px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:2px 0 10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:6px}
+@media(max-width:560px){.wrap{padding:14px 12px 60px}h1{font-size:19px}.kpi .v,.count .v{font-size:28px}.kpi.hero .v{font-size:38px}.hr{width:100%;justify-content:space-between;text-align:left}.panel{padding:14px 13px}}
+.kpis.s{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi.hero{grid-column:span 2}
+.kpi .spark{position:absolute;right:14px;bottom:12px}
+@media(max-width:900px){.kpis.s{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.kpis.s{gap:10px}.kpi{padding:13px 12px}.kpi.hero .spark{display:none}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.grid2 .panel{margin-bottom:0}
+.fnl{display:grid;gap:3px}
+.fnl .st{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}
+.fnl .nm{font-size:13.5px;color:var(--mute);font-weight:500}
+.fnl .trk{display:flex;justify-content:center;height:46px}
+.fnl .seg2{height:100%;min-width:34px;display:flex;align-items:center;justify-content:center;font:800 17px var(--fh);color:#04140D;transition:filter .15s}
+.fnl .seg2:hover,.fnl .seg2:focus{filter:brightness(1.15)}
+.fnl .rt{grid-column:2;font-size:12.5px;color:var(--dim);text-align:center;margin:0 0 4px}
+@media(max-width:480px){.fnl .st{grid-template-columns:1fr;gap:4px}.fnl .rt{grid-column:1}}
+.rk{display:grid;gap:10px}
+.rkr{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(242,238,226,.025);transition:border-color .15s,background .15s}
+.rkr:hover{border-color:var(--line2);background:rgba(242,238,226,.045)}
+.rkh{display:flex;align-items:center;gap:12px}
+.rkn{width:26px;height:26px;border-radius:8px;background:var(--grey-bg);display:grid;place-items:center;font:700 13px var(--fh);color:var(--mute);flex:none}
+.rkr:first-child .rkn{background:var(--g-bg);color:var(--gl)}
+.rkh b{font:700 16px var(--fh);flex:1;min-width:0;overflow-wrap:anywhere}
+.rkh .cashv{font:800 20px var(--fh);letter-spacing:-.02em}
+.rkb{height:8px;border-radius:99px;background:var(--grey-bg);margin:10px 0;overflow:hidden}
+.rkb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gd),var(--g) 70%,var(--gl))}
+.rks{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.rks span{display:block;font-size:11.5px;color:var(--dim)}
+.rks b{font:700 15px var(--fh)}
+@media(max-width:480px){.rks{grid-template-columns:repeat(3,1fr)}}
+.dn{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.dn svg{flex:none}
+.dn ul{list-style:none;margin:0;padding:0;flex:1;min-width:200px;display:grid;gap:2px}
+.dn li{display:grid;grid-template-columns:12px 1fr auto 50px;gap:10px;align-items:center;font-size:14px;padding:6px 8px;border-radius:8px;transition:background .15s}
+.dn li:hover{background:var(--grey-bg)}
+.dn li i{width:12px;height:12px;border-radius:4px}
+.dn li b{font:700 15px var(--fh)}
+.dn li span{color:var(--dim);font-size:12.5px;text-align:right}
+.o-closed{background:var(--g-bg);color:var(--gl);border-color:rgba(0,158,93,.4)}
+.o-notclosed{background:var(--red-bg);color:var(--red);border-color:rgba(238,139,128,.3)}
+.o-follow{background:var(--amber-bg);color:var(--amber);border-color:rgba(230,180,80,.3)}
+.o-noshow{background:var(--grey-bg);color:var(--mute);border-color:var(--line)}
+.o-resched{background:rgba(205,185,140,.13);color:var(--sand);border-color:rgba(205,185,140,.3)}
+.o-cancel{background:var(--slate-bg);color:var(--slate);border-color:rgba(157,177,194,.3)}
+.o-other{background:var(--grey-bg);color:var(--dim);border-color:var(--line)}
+.lg summary{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding-right:44px}
+.lg .cash{font:800 18px var(--fh);letter-spacing:-.02em;text-align:right;align-self:center}
+.lg .cash.z{color:var(--dim);font-weight:600;font-size:14px}
+.lg .row2{grid-column:1/-1;margin-top:0}
+.lg .body{display:grid;gap:12px;padding-top:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div><h1>WW Sales Board</h1><div class="sub">Internal. Whitelist Wealth brand calls, from the closer EOC form. Dates are the "Date call was taken" on the form.</div></div>
-    <div style="text-align:right"><button class="btn" id="refresh" type="button">Refresh</button><div class="small" id="fresh" style="margin-top:4px">Not loaded yet</div></div>
+    <div class="brandmark"><div class="logo" aria-hidden="true">WW</div><div><h1>WW Sales Board</h1><div class="sub">Internal. Whitelist Wealth brand calls, from the closer EOC form. Dates are the "Date call was taken" on the form.</div></div></div>
+    <div class="hr"><div class="small" id="fresh">Not loaded yet</div><button class="btn" id="refresh" type="button">Refresh</button></div>
   </header>
   <div id="status"></div>
   <div id="main" hidden>
     <div class="bar-row">
       <div class="seg" id="period" role="group" aria-label="Period"><button type="button" data-p="7" aria-pressed="false">7 days</button><button type="button" data-p="30" aria-pressed="false">30 days</button><button type="button" data-p="90" aria-pressed="false">90 days</button><button type="button" data-p="0" aria-pressed="true">All</button></div>
-      <label class="small" for="closer">Closer</label><select id="closer"><option value="">All closers</option></select>
+      <label class="small" for="closer" style="margin:0">Closer</label><select id="closer"><option value="">All closers</option></select>
       <span class="small" id="range"></span>
     </div>
-    <div class="kpis" id="kpis"></div>
+    <div class="kpis s" id="kpis"></div>
     <div class="panel"><h3>Cash collected by week</h3><div class="cap">Cash logged on the EOC form, grouped by the week the call was taken (Mon to Sun).</div><div id="cashchart"></div></div>
-    <div class="panel"><h3>Funnel</h3><div class="cap">Applications from the brand page, then calls logged on the EOC form. Applications use the applied date, calls use the call date, so in short periods the steps can be out of step.</div><div id="funnel"></div></div>
-    <div class="panel"><h3>By closer</h3><div class="cap">Close rate = closed ÷ calls taken. Show rate = taken ÷ (taken + no-shows).</div><div class="tw" id="closers"></div></div>
-    <div class="panel"><h3>Call outcomes</h3><div class="cap">As logged on the form.</div><div id="outcomes"></div></div>
+    <div class="grid2">
+      <div class="panel"><h3>Funnel</h3><div class="cap">Applications from the brand page, then calls logged on the EOC form. Applications use the applied date, calls use the call date, so in short periods the steps can be out of step.</div><div id="funnel"></div></div>
+      <div class="panel"><h3>Call outcomes</h3><div class="cap">As logged on the form.</div><div id="outcomes"></div></div>
+    </div>
+    <div class="panel"><h3>By closer</h3><div class="cap">Ranked by cash. Close rate = closed ÷ calls taken. Show rate = taken ÷ (taken + no-shows).</div><div id="closers"></div></div>
     <h2>Call log</h2>
-    <div class="filters"><div><label class="small" for="f-out">Outcome</label><select id="f-out"><option value="">All</option></select></div><div><label class="small" for="f-q">Search brand, email, notes</label><input id="f-q" type="search" placeholder="Search"></div></div>
-    <div class="small" id="shown" style="margin-bottom:8px"></div>
+    <div class="filters"><div><label for="f-out">Outcome</label><select id="f-out"><option value="">All</option></select></div><div><label for="f-q">Search brand, email, notes</label><input id="f-q" type="search" placeholder="Search"></div></div>
+    <div class="small" id="shown" style="margin-bottom:10px"></div>
     <div id="log"></div>
   </div>
   <div class="tip" id="tip" hidden></div>
@@ -107,6 +178,7 @@ a{color:var(--accent)}
   var $ = function (id) { return document.getElementById(id); };
   var calls = [], apps = [], period = 0, closer = "";
   var OUT = { closed: "Closed", notclosed: "Taken, not closed", follow: "Follow-up", noshow: "No-show", resched: "Rescheduled", cancel: "Cancelled", other: "Other" };
+  var OCOL = { closed: "#009E5D", notclosed: "#EE8B80", follow: "#E6B450", noshow: "#8F8A7C", resched: "#CDB98C", cancel: "#9DB1C2", other: "#5E5A50" };
   var TAKEN = { closed: 1, notclosed: 1, follow: 1 };
 
   /* key: arrives after #k= in the link, kept in this browser only, removed from the address bar */
@@ -184,52 +256,98 @@ a{color:var(--accent)}
     return o;
   }
   function delta(c, p) { if (p == null) return ""; if (!p) return c ? "▲ from 0" : "no change"; var v = Math.round((c - p) / p * 100); return v === 0 ? "no change" : (v > 0 ? "▲ " : "▼ ") + Math.abs(v) + "% vs previous"; }
-  function kpi(l, v, d) { return '<div class="kpi"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '</div><div class="d">' + esc(d || "") + "</div></div>"; }
-
-  function render() {
-    var S = sets(), c = stats(S.cur), p = S.prev ? stats(S.prev) : null;
-    $("range").textContent = period ? "Last " + period + " days (" + kLabel(S.from) + " to " + kLabel(S.now) + ")" : "All time";
-    $("kpis").innerHTML =
-      kpi("Cash collected", money(c.cash), p ? delta(c.cash, p.cash) : "") +
-      kpi("Closed", String(c.closed), p ? delta(c.closed, p.closed) : "") +
-      kpi("Close rate", pct(c.closed, c.taken), c.closed + " of " + c.taken + " taken") +
-      kpi("Calls taken", String(c.taken), c.n + " logged" + (p ? " · " + delta(c.taken, p.taken) : "")) +
-      kpi("Show rate", pct(c.taken, c.taken + c.noshow), c.noshow + " no-shows") +
-      kpi("Avg cash per close", c.closed ? money(c.cash / c.closed) : "—", "") +
-      kpi("Follow-ups", String(c.follow), "logged as follow-up");
-    $("cashchart").innerHTML = cashChart(S);
-    var booked = S.apps.filter(function (a) { return a.booked === "yes"; }).length;
-    var st = [["Applied", S.apps.length], ["Booked a call", booked], ["Calls logged", c.n], ["Calls taken", c.taken], ["Closed", c.closed]], mx = Math.max.apply(null, st.map(function (x) { return x[1]; })) || 1;
-    $("funnel").innerHTML = (closer ? '<div class="small" style="margin-bottom:6px">Applied and booked are for all closers; the call steps are for ' + esc(closer) + ".</div>" : "") + '<div class="fn">' + st.map(function (s, i) {
-      return "<div>" + s[0] + '</div><div class="bar"><i style="width:' + (s[1] / mx * 100) + '%"></i></div><div class="fnv">' + s[1] + (i ? " · " + pct(s[1], st[i - 1][1]) + " of " + st[i - 1][0].toLowerCase() : "") + "</div>";
-    }).join("") + "</div>";
-    var allP = calls.filter(function (x) { return inPeriod(x._k, S.from, S.now); }), byc = {};
-    allP.forEach(function (x) { var n = x.closer || "(no name)"; (byc[n] = byc[n] || []).push(x); });
-    var names = Object.keys(byc).sort(function (a, b) { return stats(byc[b]).cash - stats(byc[a]).cash; });
-    $("closers").innerHTML = names.length ? '<table class="t"><tr><th>Closer</th><th class="n">Logged</th><th class="n">Taken</th><th class="n">Closed</th><th class="n">Close rate</th><th class="n">Show rate</th><th class="n">Cash</th></tr>' +
-      names.map(function (n) { var s = stats(byc[n]); return "<tr><td>" + esc(n) + '</td><td class="n">' + s.n + '</td><td class="n">' + s.taken + '</td><td class="n">' + s.closed + '</td><td class="n">' + pct(s.closed, s.taken) + '</td><td class="n">' + pct(s.taken, s.taken + s.noshow) + '</td><td class="n">' + money(s.cash) + "</td></tr>"; }).join("") + "</table>" : '<div class="empty">No calls in this period.</div>';
-    var oc = {}; S.cur.forEach(function (x) { oc[x._o] = (oc[x._o] || 0) + 1; });
-    var ok = Object.keys(OUT).filter(function (k) { return oc[k]; }), om = Math.max.apply(null, ok.map(function (k) { return oc[k]; }).concat([1]));
-    $("outcomes").innerHTML = ok.length ? '<div class="ob">' + ok.map(function (k) { return "<div>" + OUT[k] + '</div><div class="bar"><i style="width:' + (oc[k] / om * 100) + '%"></i></div><b>' + oc[k] + "</b>"; }).join("") + "</div>" : '<div class="empty">No calls in this period.</div>';
-    renderLog(S);
+  /* d may hold several parts split by " · ". Arrow parts become colored pills (the arrow keeps it readable without color). */
+  function dHTML(d) {
+    return String(d || "").split(" · ").filter(Boolean).map(function (p) {
+      var c = p.charAt(0) === "▲" ? "up" : p.charAt(0) === "▼" ? "dn" : p === "no change" ? "ne" : "";
+      return c ? '<span class="dl ' + c + '">' + esc(p) + "</span>" : "<span>" + esc(p) + "</span>";
+    }).join("");
   }
-
-  function cashChart(S) {
+  /* o.bar = 0..100 fills a thin meter; o.hero = big card; o.spark = svg string */
+  function kpi(l, v, d, o) {
+    o = o || {};
+    return '<div class="kpi' + (o.hero ? " hero" : "") + '"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '</div><div class="d">' + dHTML(d) + "</div>" +
+      (o.bar != null ? '<div class="mbar" role="img" aria-label="' + esc(l) + " " + esc(v) + '"><i style="width:' + Math.max(0, Math.min(100, o.bar)) + '%"></i></div>' : "") + (o.spark || "") + "</div>";
+  }
+  function weekly(S) {   // cash and closed per Mon to Sun week, same buckets as before
     var list = S.cur.filter(function (c) { return c._k; });
-    if (!list.length) return '<div class="empty">No calls in this period.</div>';
+    if (!list.length) return null;
     var start = weekStart(S.from || list.reduce(function (m, c) { return c._k < m ? c._k : m; }, S.now)), end = weekStart(S.now), bk = [], map = {};
     for (var k = start; k <= end; k = addDays(k, 7)) { var o = { k: k, cash: 0, closed: 0 }; bk.push(o); map[k] = o; }
     list.forEach(function (c) { var o = map[weekStart(c._k)]; if (o) { o.cash += c._cash; if (c._o === "closed") o.closed++; } });
+    return bk;
+  }
+  function spark(bk) {
+    if (!bk || bk.length < 2) return "";
+    var W = 130, H = 38, mx = bk.reduce(function (m, o) { return Math.max(m, o.cash); }, 0) || 1, n = bk.length;
+    var pts = bk.map(function (o, i) { return [3 + i * (W - 6) / (n - 1), H - 4 - o.cash / mx * (H - 10)]; });
+    var line = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1); }).join("");
+    return '<svg class="spark" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Weekly cash trend"><defs><linearGradient id="spg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FD497" stop-opacity=".35"/><stop offset="1" stop-color="#3FD497" stop-opacity="0"/></linearGradient></defs><path d="' + line + "L" + (W - 3) + "," + H + "L3," + H + 'Z" fill="url(#spg)"/><path d="' + line + '" fill="none" stroke="#3FD497" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + pts[n - 1][0].toFixed(1) + '" cy="' + pts[n - 1][1].toFixed(1) + '" r="3" fill="#3FD497"/></svg>';
+  }
+
+  function funnelHTML(st) {
+    var mx = Math.max.apply(null, st.map(function (x) { return x[1]; })) || 1, cols = ["#00A862", "#009E5D", "#008F54", "#007F4A", "#006E40"];
+    return '<div class="fnl">' + st.map(function (s, i) {
+      var w = Math.max(s[1] / mx * 100, 0), nx = i < st.length - 1 ? st[i + 1][1] / mx * 100 : w * .8, ins = w ? Math.max(0, Math.min(50, (1 - Math.min(nx, w) / w) / 2 * 100)) : 0;
+      var tip = s[0] + ": " + s[1] + (i ? " (" + pct(s[1], st[i - 1][1]) + " of " + st[i - 1][0].toLowerCase() + ")" : "");
+      return '<div class="st"><div class="nm">' + esc(s[0]) + '</div><div class="trk"><div class="seg2" tabindex="0" data-tip="' + esc(tip) + '" style="width:' + w + "%;background:linear-gradient(180deg," + cols[i] + "," + cols[Math.min(i + 1, 4)] + ");clip-path:polygon(0 0,100% 0," + (100 - ins).toFixed(1) + "% 100%," + ins.toFixed(1) + '% 100%)">' + s[1] + "</div></div>" +
+        (i ? '<div class="rt">' + pct(s[1], st[i - 1][1]) + " of " + esc(st[i - 1][0].toLowerCase()) + "</div>" : '<div class="rt">&nbsp;</div>') + "</div>";
+    }).join("") + "</div>";
+  }
+  function donutHTML(oc, ok, total) {
+    var R = 56, C = 2 * Math.PI * R, off = 0, s = '<svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="Call outcomes, ' + total + ' calls"><circle cx="75" cy="75" r="' + R + '" fill="none" stroke="rgba(242,238,226,.07)" stroke-width="18"/>';
+    ok.forEach(function (k) {
+      var len = oc[k] / total * C, gap = ok.length > 1 ? Math.min(3, len * .3) : 0, tip = OUT[k] + ": " + oc[k] + " (" + pct(oc[k], total) + ")";
+      s += '<circle cx="75" cy="75" r="' + R + '" fill="none" stroke="' + OCOL[k] + '" stroke-width="18" stroke-dasharray="' + Math.max(len - gap, .5).toFixed(2) + " " + (C - Math.max(len - gap, .5)).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 75 75)" tabindex="0" data-tip="' + esc(tip) + '"/>';
+      off += len;
+    });
+    s += '<text x="75" y="76" text-anchor="middle" font-family="Inter Tight,Inter,system-ui,sans-serif" font-weight="800" font-size="30" fill="#F2EEE2">' + total + '</text><text x="75" y="95" text-anchor="middle" font-size="11.5" fill="#C2BDAE">calls</text></svg>';
+    return '<div class="dn">' + s + "<ul>" + ok.map(function (k) { return '<li><i style="background:' + OCOL[k] + '"></i><div>' + esc(OUT[k]) + "</div><b>" + oc[k] + "</b><span>" + pct(oc[k], total) + "</span></li>"; }).join("") + "</ul></div>";
+  }
+
+  function render() {
+    var S = sets(), c = stats(S.cur), p = S.prev ? stats(S.prev) : null, bk = weekly(S);
+    $("range").textContent = period ? "Last " + period + " days (" + kLabel(S.from) + " to " + kLabel(S.now) + ")" : "All time";
+    $("kpis").innerHTML =
+      kpi("Cash collected", money(c.cash), p ? delta(c.cash, p.cash) : "", { hero: 1, spark: spark(bk) }) +
+      kpi("Closed", String(c.closed), p ? delta(c.closed, p.closed) : "") +
+      kpi("Close rate", pct(c.closed, c.taken), c.closed + " of " + c.taken + " taken", { bar: c.taken ? c.closed / c.taken * 100 : 0 }) +
+      kpi("Calls taken", String(c.taken), c.n + " logged" + (p ? " · " + delta(c.taken, p.taken) : "")) +
+      kpi("Show rate", pct(c.taken, c.taken + c.noshow), c.noshow + " no-shows", { bar: (c.taken + c.noshow) ? c.taken / (c.taken + c.noshow) * 100 : 0 }) +
+      kpi("Avg cash per close", c.closed ? money(c.cash / c.closed) : "—", "") +
+      kpi("Follow-ups", String(c.follow), "logged as follow-up");
+    $("cashchart").innerHTML = cashChart(S, bk);
+    var booked = S.apps.filter(function (a) { return a.booked === "yes"; }).length;
+    var st = [["Applied", S.apps.length], ["Booked a call", booked], ["Calls logged", c.n], ["Calls taken", c.taken], ["Closed", c.closed]];
+    $("funnel").innerHTML = (closer ? '<div class="small" style="margin-bottom:8px">Applied and booked are for all closers; the call steps are for ' + esc(closer) + ".</div>" : "") + funnelHTML(st);
+    var allP = calls.filter(function (x) { return inPeriod(x._k, S.from, S.now); }), byc = {};
+    allP.forEach(function (x) { var n = x.closer || "(no name)"; (byc[n] = byc[n] || []).push(x); });
+    var names = Object.keys(byc).sort(function (a, b) { return stats(byc[b]).cash - stats(byc[a]).cash; });
+    var topCash = names.length ? stats(byc[names[0]]).cash : 0;
+    $("closers").innerHTML = names.length ? '<div class="rk">' + names.map(function (n, i) {
+      var s = stats(byc[n]), cell = function (l, v) { return "<div><span>" + l + "</span><b>" + v + "</b></div>"; };
+      return '<div class="rkr"><div class="rkh"><span class="rkn" aria-label="Rank ' + (i + 1) + '">' + (i + 1) + "</span><b>" + esc(n) + '</b><span class="cashv">' + money(s.cash) + '</span></div><div class="rkb" role="img" aria-label="' + esc(n) + " cash " + money(s.cash) + '"><i style="width:' + (topCash ? Math.max(s.cash / topCash * 100, s.cash ? 2 : 0) : 0) + '%"></i></div><div class="rks">' +
+        cell("Logged", s.n) + cell("Taken", s.taken) + cell("Closed", s.closed) + cell("Close rate", pct(s.closed, s.taken)) + cell("Show rate", pct(s.taken, s.taken + s.noshow)) + "</div></div>";
+    }).join("") + "</div>" : '<div class="empty">No calls in this period.</div>';
+    var oc = {}; S.cur.forEach(function (x) { oc[x._o] = (oc[x._o] || 0) + 1; });
+    var ok = Object.keys(OUT).filter(function (k) { return oc[k]; }), tot = ok.reduce(function (m, k) { return m + oc[k]; }, 0);
+    $("outcomes").innerHTML = ok.length ? donutHTML(oc, ok, tot) : '<div class="empty">No calls in this period.</div>';
+    renderLog(S);
+  }
+
+  function cashChart(S, bk) {
+    if (!bk) return '<div class="empty">No calls in this period.</div>';
     var mx = bk.reduce(function (m, o) { return Math.max(m, o.cash); }, 0) || 1000, step = Math.pow(10, Math.floor(Math.log10(mx))); mx = Math.ceil(mx / step) * step;
-    var W = Math.max(280, $("cashchart").clientWidth), H = 200, ml = 54, mr = 4, mt = 8, mb = 26, pw = W - ml - mr, ph = H - mt - mb, n = bk.length, bw = pw / n, barW = Math.max(3, Math.min(34, bw * 0.7));
+    var W = Math.max(280, $("cashchart").clientWidth), H = 220, ml = 54, mr = 4, mt = 18, mb = 28, pw = W - ml - mr, ph = H - mt - mb, n = bk.length, bw = pw / n, barW = Math.max(3, Math.min(44, bw * 0.62));
     var y = function (v) { return mt + ph - v / mx * ph; };
-    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cash collected by week">';
-    [0, mx / 2, mx].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="var(--line)"/><text x="' + (ml - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end" font-size="11" fill="var(--mute)">' + money(t) + "</text>"; });
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cash collected by week"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FD497"/><stop offset="1" stop-color="#007A48"/></linearGradient></defs>';
+    [0, mx / 2, mx].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="rgba(242,238,226,.10)"' + (t ? ' stroke-dasharray="3 4"' : "") + '/><text x="' + (ml - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end" font-size="11" fill="#8F8A7C">' + money(t) + "</text>"; });
     var every = Math.ceil(n / Math.max(1, Math.floor(pw / 56)));
     bk.forEach(function (o, i) {
       var cx = ml + bw * i + bw / 2, tip = "Week of " + kLabel(o.k) + ": " + money(o.cash) + ", " + o.closed + " closed";
-      if (o.cash) { var top = y(o.cash), h = y(0) - top, r = Math.min(4, h); s += '<path d="M' + (cx - barW / 2) + "," + y(0) + "V" + (top + r) + "Q" + (cx - barW / 2) + "," + top + " " + (cx - barW / 2 + r) + "," + top + "H" + (cx + barW / 2 - r) + "Q" + (cx + barW / 2) + "," + top + " " + (cx + barW / 2) + "," + (top + r) + "V" + y(0) + 'Z" fill="var(--s1)"/>'; }
-      if (i % every === 0) s += '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--mute)">' + esc(kLabel(o.k)) + "</text>";
+      if (o.cash) { var top = y(o.cash), h = y(0) - top, r = Math.min(6, h); s += '<path d="M' + (cx - barW / 2) + "," + y(0) + "V" + (top + r) + "Q" + (cx - barW / 2) + "," + top + " " + (cx - barW / 2 + r) + "," + top + "H" + (cx + barW / 2 - r) + "Q" + (cx + barW / 2) + "," + top + " " + (cx + barW / 2) + "," + (top + r) + "V" + y(0) + 'Z" fill="url(#cg)"/>';
+        if (barW >= 30) s += '<text x="' + cx + '" y="' + (top - 6) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#F2EEE2">' + money(o.cash) + "</text>"; }
+      if (i % every === 0) s += '<text x="' + cx + '" y="' + (H - 9) + '" text-anchor="middle" font-size="11" fill="#8F8A7C">' + esc(kLabel(o.k)) + "</text>";
       s += '<rect x="' + (ml + bw * i) + '" y="' + mt + '" width="' + bw + '" height="' + ph + '" fill="transparent" tabindex="0" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '"/>';
     });
     s += "</svg>";
@@ -245,8 +363,8 @@ a{color:var(--accent)}
     $("log").innerHTML = list.length ? list.map(function (c) {
       var f = function (l, v) { return v ? '<div><div class="fl">' + l + '</div><div class="fv">' + v + "</div></div>" : ""; };
       var link = /^https:\/\//i.test(c.fathom) ? '<a href="' + esc(c.fathom) + '" target="_blank" rel="noopener noreferrer">Open recording</a>' : esc(c.fathom);
-      return '<details class="card"><summary><div class="row1"><span class="brand">' + esc(c.brand || "(no brand name)") + '</span><span class="chip o-' + c._o + '">' + esc(OUT[c._o]) + "</span>" + (c._cash ? '<span class="cash">' + money(c._cash) + "</span>" : "") +
-        '</div><div class="row2">' + esc(c._k ? kLabel(c._k, true) : c.date) + " · " + esc(c.closer || "no closer") + (c.src !== "WW EOC" ? " · " + esc(c.src) : "") + "</div></summary>" +
+      return '<details class="card lg"><summary><div class="row1"><span class="brand">' + esc(c.brand || "(no brand name)") + '</span><span class="chip o-' + c._o + '">' + esc(OUT[c._o]) + "</span></div>" + (c._cash ? '<span class="cash">' + money(c._cash) + "</span>" : '<span class="cash z">No cash</span>') +
+        '<div class="row2">' + esc(c._k ? kLabel(c._k, true) : c.date) + " · " + esc(c.closer || "no closer") + (c.src !== "WW EOC" ? " · " + esc(c.src) : "") + "</div></summary>" +
         '<div class="body">' + f("Outcome as logged", esc(c.outcome)) + f("Brand email", c.email ? '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "") + f("Notes", esc(c.notes)) + f("Fathom", link) + f("Logged at", esc(c.ts)) + "</div></details>";
     }).join("") : '<div class="empty">No calls match.</div>';
   }
@@ -260,7 +378,7 @@ a{color:var(--accent)}
   $("closer").addEventListener("change", function () { closer = $("closer").value; render(); });
   $("f-out").addEventListener("change", function () { renderLog(sets()); });
   $("f-q").addEventListener("input", function () { renderLog(sets()); });
-  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (!$("main").hidden) $("cashchart").innerHTML = cashChart(sets()); }, 150); });
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (!$("main").hidden) { var S = sets(); $("cashchart").innerHTML = cashChart(S, weekly(S)); } }, 150); });
   var tip = $("tip");
   ["pointerover", "pointermove", "focusin"].forEach(function (t) { document.addEventListener(t, function (e) {
     var el = e.target.closest && e.target.closest("[data-tip]"); if (!el) { tip.hidden = true; return; }
