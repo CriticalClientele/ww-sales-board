@@ -306,14 +306,16 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       if (!KEY) { setStatus("<h2>Private board</h2><p>Open this board from the team's link (it carries the access key).</p>", "err"); $("fresh").textContent = ""; return; }
       var r = await fetch(FEED + "?view=sales&key=" + encodeURIComponent(KEY) + "&t=" + Date.now(), { cache: "no-store" });
       var txt = await r.text(), d = null; try { d = JSON.parse(txt); } catch (e) {}
-      if (!d || !Array.isArray(d.calls)) { $("main").hidden = true; setStatus("<h2>Access key not accepted</h2><p>The link's key does not match the one set in the capture script. Open the board from the team's current link.</p>", "err"); $("fresh").textContent = "Load failed"; try { localStorage.removeItem("wws_key"); } catch (e) {} return; }
+      if (txt.trim() === "ok") { $("main").hidden = true; setStatus("<h2>Access key not accepted</h2><p>The link's key does not match the one set in the capture script. Open the board from the team's current link.</p>", "err"); $("fresh").textContent = "Load failed"; try { localStorage.removeItem("wws_key"); } catch (e) {} return; }   // the feed answers a wrong key with exactly "ok"
+      if (!d || !Array.isArray(d.calls)) throw new Error("The feed had a hiccup (Google Apps Script sometimes times out)");   // keep the key; anything else is a transient feed error
       var errs = d.calls.filter(function (c) { return c._error; });
       calls = d.calls.filter(function (c) { return !c._error; }).map(function (c) {
         c._k = dayKey(c.date) || dayKey(c.ts); c._o = outcome(c.outcome); c._cash = parseFloat(String(c.cash || "").replace(/[^0-9.]/g, "")) || 0; if (c._cash > 0) c._o = "closed";   // Caiden 2026-12-11: any cash > $0 on the EOC form = collected and closed, whatever outcome was picked (e.g. "Rescheduled" = onboarding booked) c._ok = offerKind(c.offer); c._gmv = parseGmv(c.gmv_pct); return c;
       });
       appsOn = Array.isArray(d.apps);
       apps = (d.apps || []).map(function (a) { var t = Date.parse(a.created_at); a._k = isNaN(t) ? "" : azKey(new Date(t)); return a; });
-      $("fresh").textContent = "Updated " + new Date().toLocaleString("en-US", { timeZone: AZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " AZ";
+      $("fresh").dataset.last = new Date().toLocaleString("en-US", { timeZone: AZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " AZ";
+      $("fresh").textContent = "Updated " + $("fresh").dataset.last;
       setStatus(errs.length ? "<h2>A sheet could not be read</h2><p>" + errs.map(function (e) { return esc(e._error); }).join("<br>") + "</p>" : "", errs.length ? "err" : "");
       var cl = {}; calls.forEach(function (c) { if (c.closer) cl[c.closer] = 1; });
       $("closer").innerHTML = '<option value="">All closers</option>' + Object.keys(cl).sort().map(function (n) { return '<option' + (n === closer ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
@@ -322,7 +324,10 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       $("main").hidden = false;
       if (!calls.length) setStatus("<h2>No calls logged yet</h2><p>The board fills in as closers submit the Whitelist X Brand EOC form after each call. Press Refresh after the next one.</p>");
       render();
-    } catch (e) { setStatus("<h2>Could not load</h2><p>" + esc(e && e.message || "Network error") + ". Press Refresh in a few seconds.</p>", "err"); $("fresh").textContent = "Load failed"; }
+    } catch (e) {
+      if (calls.length && !$("main").hidden) { $("fresh").textContent = "Refresh failed, showing " + ($("fresh").dataset.last || "last data") + ". Retrying in 2 min"; }   // keep the last good numbers on screen
+      else { setStatus("<h2>Could not load</h2><p>" + esc(e && e.message || "Network error") + ". Press Refresh in a few seconds.</p>", "err"); $("fresh").textContent = "Load failed"; }
+    }
     finally { $("refresh").disabled = false; }
   }
 
