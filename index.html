@@ -218,7 +218,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       <span class="small" id="range"></span>
     </div>
     <div class="kpis s" id="kpis"></div>
-    <div class="panel"><h3>Cash collected by week</h3><div class="cap">Cash logged on closed calls on the EOC form, grouped by the week the call was taken (Mon to Sun). Cash typed on a call that was not closed is not counted.</div><div id="cashchart"></div></div>
+    <div class="panel"><h3>Cash collected by week</h3><div class="cap">Every cash amount above $0 on the EOC form, grouped by the week the call was taken (Mon to Sun). A call with cash counts as closed.</div><div id="cashchart"></div></div>
     <div class="grid2">
       <div class="panel"><h3>Funnel</h3><div class="cap">Applications from the brand page, then calls logged on the EOC form. Applications use the applied date, calls use the call date, so in short periods the steps can be out of step.</div><div id="funnel"></div></div>
       <div class="panel"><h3>Call outcomes</h3><div class="cap">As logged on the form.</div><div id="outcomes"></div></div>
@@ -309,7 +309,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       if (!d || !Array.isArray(d.calls)) { $("main").hidden = true; setStatus("<h2>Access key not accepted</h2><p>The link's key does not match the one set in the capture script. Open the board from the team's current link.</p>", "err"); $("fresh").textContent = "Load failed"; try { localStorage.removeItem("wws_key"); } catch (e) {} return; }
       var errs = d.calls.filter(function (c) { return c._error; });
       calls = d.calls.filter(function (c) { return !c._error; }).map(function (c) {
-        c._k = dayKey(c.date) || dayKey(c.ts); c._o = outcome(c.outcome); c._cashIn = parseFloat(String(c.cash || "").replace(/[^0-9.]/g, "")) || 0; c._cash = c._o === "closed" ? c._cashIn : 0;   // only closed calls collect cash; a number on a rescheduled/not-closed row is a projection c._ok = offerKind(c.offer); c._gmv = parseGmv(c.gmv_pct); return c;
+        c._k = dayKey(c.date) || dayKey(c.ts); c._o = outcome(c.outcome); c._cash = parseFloat(String(c.cash || "").replace(/[^0-9.]/g, "")) || 0; if (c._cash > 0) c._o = "closed";   // Caiden 2026-12-11: any cash > $0 on the EOC form = collected and closed, whatever outcome was picked (e.g. "Rescheduled" = onboarding booked) c._ok = offerKind(c.offer); c._gmv = parseGmv(c.gmv_pct); return c;
       });
       appsOn = Array.isArray(d.apps);
       apps = (d.apps || []).map(function (a) { var t = Date.parse(a.created_at); a._k = isNaN(t) ? "" : azKey(new Date(t)); return a; });
@@ -471,7 +471,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       var link = /^https:\/\//i.test(c.fathom) ? '<a href="' + esc(c.fathom) + '" target="_blank" rel="noopener noreferrer">Open recording</a>' : esc(c.fathom);
       var closedX = c._o === "closed" ? (c._ok ? '<span class="chip ' + OFFCLS[c._ok] + '">' + esc(c.offer) + "</span>" : "") : "";
       var gmvX = c._o === "closed" ? '<div class="gmvl">GMV fee <b>' + fmtPct(c._gmv) + "</b> · our share <b>" + fmtPct(shareOf(c._gmv)) + "</b></div>" : "";
-      return '<details class="card lg"><summary><div class="row1"><span class="brand">' + esc(c.brand || "(no brand name)") + '</span><span class="chip o-' + c._o + '">' + esc(OUT[c._o]) + "</span>" + closedX + "</div>" + (c._cash ? '<span class="cash">' + money(c._cash) + "</span>" : c._cashIn ? '<span class="cash z" title="Entered on the form but not counted: the call was not closed">' + money(c._cashIn) + " not counted</span>" : '<span class="cash z">No cash</span>') +
+      return '<details class="card lg"><summary><div class="row1"><span class="brand">' + esc(c.brand || "(no brand name)") + '</span><span class="chip o-' + c._o + '">' + esc(OUT[c._o]) + "</span>" + closedX + "</div>" + (c._cash ? '<span class="cash">' + money(c._cash) + "</span>" : '<span class="cash z">No cash</span>') +
         gmvX + '<div class="row2">' + esc(c._k ? kLabel(c._k, true) : c.date) + " · " + esc(c.closer || "no closer") + (c.src !== "WW EOC" ? " · " + esc(c.src) : "") + "</div></summary>" +
         '<div class="body">' + f("Outcome as logged", esc(c.outcome)) + f("Brand email", c.email ? '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>" : "") + f("Notes", esc(c.notes)) + f("Fathom", link) + f("Logged at", esc(c.ts)) + "</div></details>";
     }).join("") : '<div class="empty">No calls match.</div>';
