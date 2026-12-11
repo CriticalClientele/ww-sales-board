@@ -310,7 +310,9 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       if (!d || !Array.isArray(d.calls)) throw new Error("The feed had a hiccup (Google Apps Script sometimes times out)");   // keep the key; anything else is a transient feed error
       var errs = d.calls.filter(function (c) { return c._error; });
       calls = d.calls.filter(function (c) { return !c._error; }).map(function (c) {
-        c._k = dayKey(c.date) || dayKey(c.ts); c._o = outcome(c.outcome); c._cash = parseFloat(String(c.cash || "").replace(/[^0-9.]/g, "")) || 0; if (c._cash > 0) c._o = "closed";   // Caiden 2026-12-11: any cash > $0 on the EOC form = collected and closed, whatever outcome was picked (e.g. "Rescheduled" = onboarding booked) c._ok = offerKind(c.offer); c._gmv = parseGmv(c.gmv_pct); return c;
+        /* Caiden 2026-12-11: any cash > $0 on the EOC form = collected and closed, whatever outcome was picked (e.g. "Rescheduled" = onboarding booked) */
+        c._k = dayKey(c.date) || dayKey(c.ts); c._o = outcome(c.outcome); c._cash = parseFloat(String(c.cash || "").replace(/[^0-9.]/g, "")) || 0; if (c._cash > 0) c._o = "closed";
+        c._ok = offerKind(c.offer); c._gmv = parseGmv(c.gmv_pct); return c;
       });
       appsOn = Array.isArray(d.apps);
       apps = (d.apps || []).map(function (a) { var t = Date.parse(a.created_at); a._k = isNaN(t) ? "" : azKey(new Date(t)); return a; });
