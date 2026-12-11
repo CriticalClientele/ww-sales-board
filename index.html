@@ -626,7 +626,13 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
     var w = tip.offsetWidth, h = tip.offsetHeight, top = y - h - 12; if (top < 8) top = y + 18;
     tip.style.left = Math.min(Math.max(8, x - w / 2), window.innerWidth - w - 8) + "px"; tip.style.top = top + "px";
   }); });
-  load();
+  /* Auto-refresh: re-pull the feed every 2 minutes while the tab is visible, and on return to the tab.
+     Skipped while a call card or check is open, so a refresh never snaps it shut mid-read. */
+  var lastLoad = 0, AUTO_MS = 120000;
+  function autoLoad() { if (document.hidden || $("refresh").disabled || !KEY || document.querySelector("details.card[open]")) return; lastLoad = Date.now(); load(); }
+  setInterval(autoLoad, AUTO_MS);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - lastLoad > 60000) autoLoad(); });
+  lastLoad = Date.now(); load();
 })();
 </script>
 </body>
