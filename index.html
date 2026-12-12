@@ -218,7 +218,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       <span class="small" id="range"></span>
     </div>
     <div class="kpis s" id="kpis"></div>
-    <div class="panel"><h3>Cash collected by week</h3><div class="cap">Every cash amount above $0 on the EOC form, grouped by the week the call was taken (Mon to Sun). A call with cash counts as closed.</div><div id="cashchart"></div></div>
+    <div class="panel"><div class="rvhead"><h3>Cash collected</h3><div class="seg" id="gran" role="group" aria-label="Group cash by"><button type="button" data-g="day" aria-pressed="false">Day</button><button type="button" data-g="week" aria-pressed="false">Week</button><button type="button" data-g="month" aria-pressed="false">Month</button></div></div><div class="cap">Every cash amount above $0 on the EOC form, by the date the call was taken. Hover a bar for the date, cash, closes and brands. Weekends are shaded; the current day, week or month is green.</div><div id="cashchart"></div></div>
     <div class="grid2">
       <div class="panel"><h3>Funnel</h3><div class="cap">Applications from the brand page, then calls logged on the EOC form. Applications use the applied date, calls use the call date, so in short periods the steps can be out of step.</div><div id="funnel"></div></div>
       <div class="panel"><h3>Call outcomes</h3><div class="cap">As logged on the form.</div><div id="outcomes"></div></div>
@@ -364,14 +364,6 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
     return '<div class="kpi' + (o.hero ? " hero" : "") + '"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '</div><div class="d">' + dHTML(d) + "</div>" +
       (o.bar != null ? '<div class="mbar" role="img" aria-label="' + esc(l) + " " + esc(v) + '"><i style="width:' + Math.max(0, Math.min(100, o.bar)) + '%"></i></div>' : "") + (o.spark || "") + "</div>";
   }
-  function weekly(S) {   // cash and closed per Mon to Sun week, same buckets as before
-    var list = S.cur.filter(function (c) { return c._k; });
-    if (!list.length) return null;
-    var start = weekStart(S.from || list.reduce(function (m, c) { return c._k < m ? c._k : m; }, S.now)), end = weekStart(S.now), bk = [], map = {};
-    for (var k = start; k <= end; k = addDays(k, 7)) { var o = { k: k, cash: 0, closed: 0 }; bk.push(o); map[k] = o; }
-    list.forEach(function (c) { var o = map[weekStart(c._k)]; if (o) { o.cash += c._cash; if (c._o === "closed") o.closed++; } });
-    return bk;
-  }
   function spark(bk) {
     if (!bk || bk.length < 2) return "";
     var W = 130, H = 38, mx = bk.reduce(function (m, o) { return Math.max(m, o.cash); }, 0) || 1, n = bk.length;
@@ -449,28 +441,72 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
     }).join("") + "</tbody></table></div>" : '<div class="empty">No closed calls with a GMV fee in this period.</div>';
   }
 
-  function wkLabel(k) {   // "Dec 7–13" or "Dec 28–Jan 3": the Mon to Sun week a bar covers
-    var e = addDays(k, 6), a = new Date(k + "T12:00:00Z"), b = new Date(e + "T12:00:00Z"), mo = function (d) { return d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short" }); };
-    return mo(a) + " " + a.getUTCDate() + "–" + (mo(a) === mo(b) ? "" : mo(b) + " ") + b.getUTCDate();
+  /* Cash chart: Day / Week / Month buckets, two-tier date axis (day or range on top, month + year underneath), rich tooltips. */
+  var gran = "";   // "" = auto from the period
+  var MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  function kd(k) { return new Date(k + "T12:00:00Z"); }
+  function autoGran(S) {
+    var list = S.cur.filter(function (c) { return c._k; }), from = S.from || (list.length ? list.reduce(function (m, c) { return c._k < m ? c._k : m; }, S.now) : S.now);
+    var span = (Date.parse(S.now) - Date.parse(from)) / DAY + 1;
+    return span <= 45 ? "day" : span <= 210 ? "week" : "month";
   }
-  function cashChart(S, bk) {
+  function bKey(k, g) { return g === "day" ? k : g === "week" ? weekStart(k) : k.slice(0, 8) + "01"; }
+  function bNext(k, g) { return g === "day" ? addDays(k, 1) : g === "week" ? addDays(k, 7) : addMonths(k, 1); }
+  function buckets(S, g) {
+    var list = S.cur.filter(function (c) { return c._k; });
+    if (!list.length) return null;
+    var first = list.reduce(function (m, c) { return c._k < m ? c._k : m; }, S.now), from = S.from || (g === "day" ? (first.slice(0, 8) + "01" < addDays(S.now, -13) ? first.slice(0, 8) + "01" : addDays(S.now, -13)) : first);
+    var bk = [], map = {};
+    for (var k = bKey(from, g), end = bKey(S.now, g); k <= end; k = bNext(k, g)) { var o = { k: k, cash: 0, closed: 0, calls: 0, brands: [] }; bk.push(o); map[k] = o; }
+    list.forEach(function (c) { var o = map[bKey(c._k, g)]; if (!o) return; o.calls++; o.cash += c._cash; if (c._o === "closed") { o.closed++; o.brands.push((c.brand || "?").trim() + (c._cash ? " " + money(c._cash) : "")); } });
+    return bk;
+  }
+  function weekly(S) { return buckets(S, "week"); }   // sparkline keeps weekly buckets
+  function wkLabel(k) {   // "Dec 7–13" or "Dec 28–Jan 3"
+    var a = kd(k), b = kd(addDays(k, 6));
+    return MO[a.getUTCMonth()] + " " + a.getUTCDate() + "–" + (a.getUTCMonth() === b.getUTCMonth() ? "" : MO[b.getUTCMonth()] + " ") + b.getUTCDate();
+  }
+  function bLong(k, g) {   // full label for tooltips and the table
+    var d = kd(k);
+    if (g === "day") return WD[d.getUTCDay()] + ", " + MO[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
+    if (g === "week") return "Week of " + wkLabel(k) + ", " + kd(addDays(k, 6)).getUTCFullYear();
+    return d.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
+  }
+  function cashChart(S) {
+    var g = gran || autoGran(S), bk = buckets(S, g);
+    Array.prototype.forEach.call($("gran").querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-g") === g ? "true" : "false"); });
     if (!bk) return '<div class="empty">No calls in this period.</div>';
     var mx = bk.reduce(function (m, o) { return Math.max(m, o.cash); }, 0) || 1000, step = Math.pow(10, Math.floor(Math.log10(mx))); mx = Math.ceil(mx / step) * step;
-    var W = Math.max(280, $("cashchart").clientWidth), H = 220, ml = 54, mr = 4, mt = 18, mb = 28, pw = W - ml - mr, ph = H - mt - mb, n = bk.length, bw = pw / n, barW = Math.max(3, Math.min(44, bw * 0.62));
-    var y = function (v) { return mt + ph - v / mx * ph; };
-    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cash collected by week"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FD497"/><stop offset="1" stop-color="#007A48"/></linearGradient></defs>';
+    var W = Math.max(280, $("cashchart").clientWidth), ml = 54, mr = 4, mt = 22, mb = g === "day" ? 58 : 44, H = 200 + mb, pw = W - ml - mr, ph = H - mt - mb, n = bk.length, bw = pw / n, barW = Math.max(3, Math.min(44, bw * 0.62));
+    var y = function (v) { return mt + ph - v / mx * ph; }, yb = mt + ph, today = S.now;
+    var need = g === "day" ? 20 : g === "week" ? 56 : 34, every = Math.max(1, Math.ceil(need / bw));
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cash collected by ' + g + '"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FD497"/><stop offset="1" stop-color="#007A48"/></linearGradient></defs>';
+    if (g === "day") bk.forEach(function (o, i) { var wd = kd(o.k).getUTCDay(); if (wd === 0 || wd === 6) s += '<rect x="' + (ml + bw * i) + '" y="' + mt + '" width="' + bw + '" height="' + ph + '" fill="rgba(242,238,226,.035)"/>'; });   // weekends
     [0, mx / 2, mx].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="rgba(242,238,226,.10)"' + (t ? ' stroke-dasharray="3 4"' : "") + '/><text x="' + (ml - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end" font-size="11" fill="#8F8A7C">' + money(t) + "</text>"; });
-    var every = Math.ceil(n / Math.max(1, Math.floor(pw / 84)));
+    var lastGroup = "";
     bk.forEach(function (o, i) {
-      var cx = ml + bw * i + bw / 2, tip = wkLabel(o.k) + ": " + money(o.cash) + ", " + o.closed + " closed";
-      if (o.cash) { var top = y(o.cash), h = y(0) - top, r = Math.min(6, h); s += '<path d="M' + (cx - barW / 2) + "," + y(0) + "V" + (top + r) + "Q" + (cx - barW / 2) + "," + top + " " + (cx - barW / 2 + r) + "," + top + "H" + (cx + barW / 2 - r) + "Q" + (cx + barW / 2) + "," + top + " " + (cx + barW / 2) + "," + (top + r) + "V" + y(0) + 'Z" fill="url(#cg)"/>';
+      var x0 = ml + bw * i, cx = x0 + bw / 2, d = kd(o.k), isNow = bKey(today, g) === o.k;
+      var tip = bLong(o.k, g) + (isNow ? " (current)" : "") + " · " + money(o.cash) + " cash · " + o.closed + " closed" + (o.brands.length ? ": " + o.brands.join(", ") : "") + " · " + o.calls + " call" + (o.calls === 1 ? "" : "s") + " logged";
+      if (o.cash) { var top = y(o.cash), h = yb - top, r = Math.min(4, h); s += '<path d="M' + (cx - barW / 2) + "," + yb + "V" + (top + r) + "Q" + (cx - barW / 2) + "," + top + " " + (cx - barW / 2 + r) + "," + top + "H" + (cx + barW / 2 - r) + "Q" + (cx + barW / 2) + "," + top + " " + (cx + barW / 2) + "," + (top + r) + "V" + yb + 'Z" fill="url(#cg)"/>';
         if (barW >= 30) s += '<text x="' + cx + '" y="' + (top - 6) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#F2EEE2">' + money(o.cash) + "</text>"; }
-      if (i % every === 0) s += '<text x="' + cx + '" y="' + (H - 9) + '" text-anchor="middle" font-size="11" fill="#8F8A7C">' + esc(wkLabel(o.k)) + "</text>";
-      s += '<rect x="' + (ml + bw * i) + '" y="' + mt + '" width="' + bw + '" height="' + ph + '" fill="transparent" tabindex="0" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '"/>';
+      // tier 1: day number / week range / month
+      var t1 = g === "day" ? String(d.getUTCDate()) : g === "week" ? wkLabel(o.k).replace(/^[A-Z][a-z]{2} /, "") : MO[d.getUTCMonth()];
+      var col = isNow ? "#3FD497" : "#C2BDAE", wt = isNow ? "700" : "500";
+      if (i % every === 0 || isNow) s += '<text x="' + cx + '" y="' + (yb + 15) + '" text-anchor="middle" font-size="11" font-weight="' + wt + '" fill="' + col + '">' + esc(t1) + "</text>";
+      if (g === "day" && bw >= 14 && (every === 1 || isNow)) s += '<text x="' + cx + '" y="' + (yb + 28) + '" text-anchor="middle" font-size="10" fill="' + (isNow ? "#3FD497" : "#8F8A7C") + '">' + WD[d.getUTCDay()].charAt(0) + "</text>";
+      // tier 2: month + year where it changes (day, week) or year (month)
+      var grp = g === "month" ? String(d.getUTCFullYear()) : MO[d.getUTCMonth()] + " " + d.getUTCFullYear();
+      if (grp !== lastGroup) {
+        if (i) s += '<line x1="' + x0 + '" x2="' + x0 + '" y1="' + mt + '" y2="' + (H - 6) + '" stroke="rgba(242,238,226,.16)"/>';
+        s += '<text x="' + (x0 + 4) + '" y="' + (H - 8) + '" font-size="11.5" font-weight="700" fill="#F2EEE2">' + esc(grp) + "</text>";
+        lastGroup = grp;
+      }
+      s += '<rect x="' + x0 + '" y="' + mt + '" width="' + bw + '" height="' + ph + '" fill="transparent" tabindex="0" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '"/>';
     });
     s += "</svg>";
-    return '<div class="chart">' + s + '</div><details><summary class="small">Table view</summary><table class="t" style="width:auto"><tr><th>Week (Mon to Sun)</th><th class="n">Cash</th><th class="n">Closed</th></tr>' +
-      bk.slice().reverse().map(function (o) { return "<tr><td>" + esc(wkLabel(o.k)) + '</td><td class="n">' + money(o.cash) + '</td><td class="n">' + o.closed + "</td></tr>"; }).join("") + "</table></details>";
+    var rows = bk.filter(function (o) { return o.calls; }).reverse();
+    return '<div class="chart">' + s + '</div><details><summary class="small">Table view</summary><table class="t" style="width:auto"><tr><th>' + (g === "day" ? "Day" : g === "week" ? "Week (Mon to Sun)" : "Month") + '</th><th class="n">Cash</th><th class="n">Closed</th><th class="n">Calls</th><th>Brands closed</th></tr>' +
+      (rows.length ? rows.map(function (o) { return "<tr><td>" + esc(bLong(o.k, g)) + '</td><td class="n">' + money(o.cash) + '</td><td class="n">' + o.closed + '</td><td class="n">' + o.calls + "</td><td>" + esc(o.brands.join(", ")) + "</td></tr>"; }).join("") : '<tr><td colspan="5">No calls logged.</td></tr>') + "</table></details>";
   }
 
   function renderLog(S) {
@@ -630,13 +666,14 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
 
   $("refresh").addEventListener("click", load);
   $("period").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return; period = parseInt(b.getAttribute("data-p"), 10);
+    var b = e.target.closest("button"); if (!b) return; period = parseInt(b.getAttribute("data-p"), 10); gran = "";   // new period: back to the automatic Day/Week/Month
     Array.prototype.forEach.call($("period").querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
     render();
   });
   $("closer").addEventListener("change", function () { closer = $("closer").value; render(); });
   $("f-out").addEventListener("change", function () { renderLog(sets()); });
   $("f-q").addEventListener("input", function () { renderLog(sets()); });
+  $("gran").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || $("main").hidden) return; gran = b.getAttribute("data-g"); $("cashchart").innerHTML = cashChart(sets()); });
   var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (!$("main").hidden) { var S = sets(); $("cashchart").innerHTML = cashChart(S, weekly(S)); } }, 150); });
   var tip = $("tip");
   ["pointerover", "pointermove", "focusin"].forEach(function (t) { document.addEventListener(t, function (e) {
