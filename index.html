@@ -186,6 +186,27 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
 .cks table.t td.tx{white-space:normal;min-width:200px}
 .ckn{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .rv-small{display:grid;gap:12px}
+/* Animations: play only while body has .anim (first load, filter change, new data); off for reduced motion */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes growY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes spinIn{from{opacity:0;transform:rotate(-120deg) scale(.8)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+ .anim .kpi,.anim .panel,.anim .card{animation:fadeUp .55s cubic-bezier(.2,.8,.2,1) both}
+ .anim .kpis .kpi:nth-child(2){animation-delay:.05s}.anim .kpis .kpi:nth-child(3){animation-delay:.1s}.anim .kpis .kpi:nth-child(4){animation-delay:.15s}
+ .anim .kpis .kpi:nth-child(5){animation-delay:.2s}.anim .kpis .kpi:nth-child(6){animation-delay:.25s}.anim .kpis .kpi:nth-child(7){animation-delay:.3s}
+ .anim .chart path.bar{transform-box:fill-box;transform-origin:50% 100%;animation:growY .75s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 22ms + .15s)}
+ .anim .chart text.bv{animation:popIn .4s ease-out both;animation-delay:calc(var(--i,0) * 22ms + .7s)}
+ .anim .mbar i,.anim .rkb i,.anim .ofbar i{transform-origin:0 50%;animation:growX .9s cubic-bezier(.2,.8,.2,1) .2s both}
+ .anim .fnl .seg2{transform-origin:50% 50%;animation:growX .7s cubic-bezier(.2,.8,.2,1) both}
+ .anim .fnl .st:nth-child(2) .seg2{animation-delay:.12s}.anim .fnl .st:nth-child(3) .seg2{animation-delay:.24s}.anim .fnl .st:nth-child(4) .seg2{animation-delay:.36s}.anim .fnl .st:nth-child(5) .seg2{animation-delay:.48s}
+ .anim .dn svg{animation:spinIn .9s cubic-bezier(.2,.8,.2,1) both}
+ .anim .rkr{animation:fadeUp .5s both}.anim .rkr:nth-child(2){animation-delay:.08s}.anim .rkr:nth-child(3){animation-delay:.16s}
+ .kpi .spark path:last-of-type{stroke-dasharray:400;stroke-dashoffset:0}
+ .anim .kpi .spark path:last-of-type{animation:draw 1.2s ease-out .2s both}
+ @keyframes draw{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
+}
 /* Offer + GMV on closed calls */
 .o-strat{background:rgba(205,185,140,.13);color:var(--sand);border-color:rgba(205,185,140,.3)}
 .o-creat{background:var(--slate-bg);color:var(--slate);border-color:rgba(157,177,194,.3)}
@@ -327,6 +348,8 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       render();
       GMVON = Array.isArray(d.gmv); GMV = d.gmv || []; GMVF = d.gmv_files || []; CANC = d.cancels || []; GMVERR = d.gmv_error || (GMVON ? "" : "Feed is older than v9: monthly GMV not read yet");
       renderRev();
+      var sig = calls.length + "|" + calls.reduce(function (m, c) { return m + c._cash; }, 0) + "|" + GMV.length + "|" + CANC.length;
+      if (sig !== lastSig) { lastSig = sig; animate(); }   // animate on first load and when new data arrives, not on every quiet auto-refresh
     } catch (e) {
       if (calls.length && !$("main").hidden) { $("fresh").textContent = "Refresh failed, showing " + ($("fresh").dataset.last || "last data") + ". Retrying in 2 min"; }   // keep the last good numbers on screen
       else { setStatus("<h2>Could not load</h2><p>" + esc(e && e.message || "Network error") + ". Press Refresh in a few seconds.</p>", "err"); $("fresh").textContent = "Load failed"; }
@@ -489,8 +512,8 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
     bk.forEach(function (o, i) {
       var x0 = ml + bw * i, cx = x0 + bw / 2, d = kd(o.k), isNow = bKey(today, g) === o.k;
       var tip = bLong(o.k, g) + (isNow ? " (current)" : "") + " · " + money(o.cash) + " cash · " + o.closed + " closed" + (o.brands.length ? ": " + o.brands.join(", ") : "") + " · " + o.calls + " call" + (o.calls === 1 ? "" : "s") + " logged";
-      if (o.cash) { var top = y(o.cash), h = yb - top, r = Math.min(4, h); s += '<path d="M' + (cx - barW / 2) + "," + yb + "V" + (top + r) + "Q" + (cx - barW / 2) + "," + top + " " + (cx - barW / 2 + r) + "," + top + "H" + (cx + barW / 2 - r) + "Q" + (cx + barW / 2) + "," + top + " " + (cx + barW / 2) + "," + (top + r) + "V" + yb + 'Z" fill="url(#cg)"/>';
-        if (barW >= 30) s += '<text x="' + cx + '" y="' + (top - 6) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#F2EEE2">' + money(o.cash) + "</text>"; }
+      if (o.cash) { var top = y(o.cash), h = yb - top, r = Math.min(4, h); s += '<path class="bar" style="--i:' + i + '" d="M' + (cx - barW / 2) + "," + yb + "V" + (top + r) + "Q" + (cx - barW / 2) + "," + top + " " + (cx - barW / 2 + r) + "," + top + "H" + (cx + barW / 2 - r) + "Q" + (cx + barW / 2) + "," + top + " " + (cx + barW / 2) + "," + (top + r) + "V" + yb + 'Z" fill="url(#cg)"/>';
+        if (barW >= 30) s += '<text class="bv" style="--i:' + i + '" x="' + cx + '" y="' + (top - 6) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#F2EEE2">' + money(o.cash) + "</text>"; }
       // tier 1: day number / week range / month
       var t1 = g === "day" ? String(d.getUTCDate()) : g === "week" ? wkLabel(o.k).replace(/^[A-Z][a-z]{2} /, "") : MO[d.getUTCMonth()];
       var col = isNow ? "#3FD497" : "#C2BDAE", wt = isNow ? "700" : "500";
@@ -550,8 +573,8 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
     var every = Math.ceil(n / Math.max(1, Math.floor(pw / 62)));
     items.forEach(function (o, i) {
       var cx = ml + bw * i + bw / 2;
-      if (o.v > 0) { var top = y(o.v), h = y(0) - top, r = Math.min(6, h); s += '<path d="M' + (cx - barW / 2) + "," + y(0) + "V" + (top + r) + "Q" + (cx - barW / 2) + "," + top + " " + (cx - barW / 2 + r) + "," + top + "H" + (cx + barW / 2 - r) + "Q" + (cx + barW / 2) + "," + top + " " + (cx + barW / 2) + "," + (top + r) + "V" + y(0) + 'Z" fill="url(#' + gid + ')"/>';
-        if (barW >= 28) s += '<text x="' + cx + '" y="' + (top - 6) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#F2EEE2">' + kfmt(o.v) + "</text>"; }
+      if (o.v > 0) { var top = y(o.v), h = y(0) - top, r = Math.min(6, h); s += '<path class="bar" style="--i:' + i + '" d="M' + (cx - barW / 2) + "," + y(0) + "V" + (top + r) + "Q" + (cx - barW / 2) + "," + top + " " + (cx - barW / 2 + r) + "," + top + "H" + (cx + barW / 2 - r) + "Q" + (cx + barW / 2) + "," + top + " " + (cx + barW / 2) + "," + (top + r) + "V" + y(0) + 'Z" fill="url(#' + gid + ')"/>';
+        if (barW >= 28) s += '<text class="bv" style="--i:' + i + '" x="' + cx + '" y="' + (top - 6) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#F2EEE2">' + kfmt(o.v) + "</text>"; }
       if (i % every === 0) s += '<text x="' + cx + '" y="' + (H - 9) + '" text-anchor="middle" font-size="11" fill="#8F8A7C">' + esc(o.l) + "</text>";
       s += '<rect x="' + (ml + bw * i) + '" y="' + mt + '" width="' + bw + '" height="' + ph + '" fill="transparent" tabindex="0" data-tip="' + esc(o.tip) + '" aria-label="' + esc(o.tip) + '"/>';
     });
@@ -661,7 +684,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
   function setTab(t) {
     tab = t; $("salesv").hidden = t !== "sales"; $("rev").hidden = t !== "rev";
     Array.prototype.forEach.call($("tabs").querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-t") === t ? "true" : "false"); });
-    if (t === "rev") renderRev(); else if (!$("main").hidden) { var S = sets(); $("cashchart").innerHTML = cashChart(S, weekly(S)); }
+    if (t === "rev") { renderRev(); animate(); } else if (!$("main").hidden) { var S = sets(); $("cashchart").innerHTML = cashChart(S, weekly(S)); }
   }
   $("tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setTab(b.getAttribute("data-t")); });
   var rrt; window.addEventListener("resize", function () { clearTimeout(rrt); rrt = setTimeout(function () { if (tab === "rev") renderRev(); }, 150); });
@@ -670,12 +693,12 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
   $("period").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; period = parseInt(b.getAttribute("data-p"), 10); gran = "";   // new period: back to the automatic Day/Week/Month
     Array.prototype.forEach.call($("period").querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-    render();
+    render(); animate();
   });
-  $("closer").addEventListener("change", function () { closer = $("closer").value; render(); });
+  $("closer").addEventListener("change", function () { closer = $("closer").value; render(); animate(); });
   $("f-out").addEventListener("change", function () { renderLog(sets()); });
   $("f-q").addEventListener("input", function () { renderLog(sets()); });
-  $("gran").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || $("main").hidden) return; gran = b.getAttribute("data-g"); $("cashchart").innerHTML = cashChart(sets()); });
+  $("gran").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || $("main").hidden) return; gran = b.getAttribute("data-g"); $("cashchart").innerHTML = cashChart(sets()); animate(); });
   var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (!$("main").hidden) { var S = sets(); $("cashchart").innerHTML = cashChart(S, weekly(S)); } }, 150); });
   var tip = $("tip");
   ["pointerover", "pointermove", "focusin"].forEach(function (t) { document.addEventListener(t, function (e) {
@@ -691,6 +714,25 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
   function autoLoad() { if (document.hidden || $("refresh").disabled || !KEY || document.querySelector("details.card[open]")) return; lastLoad = Date.now(); load(); }
   setInterval(autoLoad, AUTO_MS);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - lastLoad > 60000) autoLoad(); });
+  /* Animations: replay the CSS entrance (body.anim) and count the KPI numbers up from 0 */
+  var lastSig = "", animT = 0, RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function countUp(el) {
+    var txt = el.textContent, m = txt.match(/^([^0-9]*)([0-9][0-9,]*(?:\.[0-9]+)?)(.*)$/);
+    if (!m) return;
+    var target = parseFloat(m[2].replace(/,/g, "")), dec = (m[2].split(".")[1] || "").length, t0 = performance.now(), dur = 900;
+    if (!isFinite(target) || target === 0) return;
+    (function step(t) {
+      var p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3), v = target * e;
+      el.textContent = m[1] + v.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3];
+      if (p < 1) requestAnimationFrame(step); else el.textContent = txt;
+    })(t0);
+  }
+  function animate() {
+    if (RM) return;
+    var b = document.body; b.classList.remove("anim"); void b.offsetWidth; b.classList.add("anim");
+    Array.prototype.forEach.call(document.querySelectorAll("#kpis .kpi .v, #rkpis .kpi .v"), countUp);
+    clearTimeout(animT); animT = setTimeout(function () { b.classList.remove("anim"); }, 2200);
+  }
   lastLoad = Date.now(); load();
 })();
 </script>
