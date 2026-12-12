@@ -242,7 +242,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
         <div class="panel"><h3>Our GMV share by month</h3><div class="cap">Our share due on GMV fees, by GMV month.</div><div id="rg2"></div></div>
       </div>
       <div class="panel"><h3>Our share by brand</h3><div class="cap">Ranked by share due. Variance is paid minus due, so a negative number is owed to us.</div><div id="rbrand"></div></div>
-      <div class="panel"><h3>Brands</h3><div class="cap">Contracted GMV rate, latest statement line and what is due and paid.</div><div id="rtable"></div></div>
+      <div class="panel"><h3>Brands</h3><div class="cap">Contracted GMV rate, latest statement line and what is due and paid. GMV rate comes from the ledger's Brands tab; if that is blank it uses the % of Trybe GMV on the closed EOC call (marked EOC). A red EOC rate means the two disagree.</div><div id="rtable"></div></div>
       <div class="panel"><h3>Checks</h3><div class="cap">Eleven checks against the contract. Open one to see the items behind it.</div><div id="rchecks"></div></div>
     </div>
   </div>
@@ -326,6 +326,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       $("main").hidden = false;
       if (!calls.length) setStatus("<h2>No calls logged yet</h2><p>The board fills in as closers submit the Whitelist X Brand EOC form after each call. Press Refresh after the next one.</p>");
       render();
+      if (REV) renderRev();   // revenue may load first; re-render so EOC GMV rates appear
     } catch (e) {
       if (calls.length && !$("main").hidden) { $("fresh").textContent = "Refresh failed, showing " + ($("fresh").dataset.last || "last data") + ". Retrying in 2 min"; }   // keep the last good numbers on screen
       else { setStatus("<h2>Could not load</h2><p>" + esc(e && e.message || "Network error") + ". Press Refresh in a few seconds.</p>", "err"); $("fresh").textContent = "Load failed"; }
@@ -564,9 +565,18 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
     (d.brands || []).forEach(function (b) { meta[b.brand] = b; });
     (d.lines || []).forEach(function (l) { if (l.date && (!lastD[l.brand] || l.date > lastD[l.brand])) lastD[l.brand] = l.date; });
     var names = {}; Object.keys(by).concat(Object.keys(meta)).forEach(function (n) { names[n] = 1; });
+    /* GMV % from closed EOC calls (latest close per brand). Fills a blank ledger rate and adds closed brands not on the ledger yet. */
+    var norm = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }, eoc = {};
+    calls.filter(function (c) { return c._o === "closed" && c._gmv != null && c.brand; }).sort(function (a, b) { return (a._k + a.ts).localeCompare(b._k + b.ts); })
+      .forEach(function (c) { eoc[norm(c.brand)] = { brand: c.brand.trim(), rate: c._gmv / 100 }; });
+    var findE = function (n) { var k = norm(n); return eoc[k] ? k : Object.keys(eoc).filter(function (e) { return e.indexOf(k) === 0 || k.indexOf(e) === 0; })[0]; };
+    var usedE = {}; Object.keys(names).forEach(function (n) { var k = findE(n); if (k) usedE[k] = n; });
+    Object.keys(eoc).forEach(function (k) { if (!usedE[k]) { names[eoc[k].brand] = 1; usedE[k] = eoc[k].brand; } });
     var rows = Object.keys(names).map(function (n) {
-      var b = by[n] || {}, m = meta[n] || {};
-      return { n: n, status: b.status || m.status || "", rate: m.gmv_rate, last: lastD[n] || "", due: b.share_due || 0, paid: b.share_paid || 0, v: b.variance || 0, terms: m.fee_terms_status };
+      var b = by[n] || {}, m = meta[n] || {}, ek = findE(n), e = ek ? eoc[ek] : null, onLedger = !!(by[n] || meta[n]);
+      var rate = m.gmv_rate != null ? m.gmv_rate : e ? e.rate : null, src = m.gmv_rate != null ? "ledger" : e ? "eoc" : "";
+      var diff = m.gmv_rate != null && e && Math.abs(m.gmv_rate - e.rate) > 1e-6 ? e.rate : null;
+      return { n: n, status: b.status || m.status || (onLedger ? "" : "Closed on EOC, not on ledger"), rate: rate, src: src, diff: diff, last: lastD[n] || "", due: b.share_due || 0, paid: b.share_paid || 0, v: b.variance || 0, terms: m.fee_terms_status };
     }).sort(function (a, b) { return b.due - a.due || (a.n < b.n ? -1 : 1); });
     if (!rows.length) { $("rbrand").innerHTML = '<div class="empty">No brands yet.</div>'; $("rtable").innerHTML = '<div class="empty">No brands yet.</div>'; return; }
     var top = rows[0].due || 1;
@@ -578,7 +588,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
     if (!$("rbrand").innerHTML.replace(/<[^>]+>/g, "").trim()) $("rbrand").innerHTML = '<div class="empty">Nothing due yet.</div>';
     var tot = rows.reduce(function (a, r) { a.due += r.due; a.paid += r.paid; a.v += r.v; return a; }, { due: 0, paid: 0, v: 0 });
     $("rtable").innerHTML = '<div class="tw"><table class="bt"><thead><tr><th>Brand</th><th class="n">GMV rate</th><th class="n">Last statement</th><th class="n">Due</th><th class="n">Paid</th><th class="n">Variance</th></tr></thead><tbody>' + rows.map(function (r) {
-      return '<tr><td class="bn">' + esc(r.n) + (r.status && r.status !== "Active" ? ' <span class="chip ck-unk" style="margin-left:6px">' + esc(r.status) + "</span>" : "") + '</td><td class="n" data-l="GMV rate">' + esc(rpct(r.rate)) + '</td><td class="n" data-l="Last statement">' + esc(dShort(r.last)) + '</td><td class="n" data-l="Due">' + sm(r.due) + '</td><td class="n" data-l="Paid">' + sm(r.paid) + '</td><td class="n ' + vcls(r.v) + '" data-l="Variance">' + sm(r.v) + "</td></tr>";
+      return '<tr><td class="bn">' + esc(r.n) + (r.status && r.status !== "Active" ? ' <span class="chip ck-unk" style="margin-left:6px">' + esc(r.status) + "</span>" : "") + '</td><td class="n" data-l="GMV rate">' + esc(rpct(r.rate)) + (r.src === "eoc" ? ' <span class="small" title="From the EOC form; not on the ledger Brands tab yet">EOC</span>' : "") + (r.diff != null ? ' <span class="small neg" title="The EOC form says a different rate">EOC ' + esc(rpct(r.diff)) + "</span>" : "") + '</td><td class="n" data-l="Last statement">' + esc(dShort(r.last)) + '</td><td class="n" data-l="Due">' + sm(r.due) + '</td><td class="n" data-l="Paid">' + sm(r.paid) + '</td><td class="n ' + vcls(r.v) + '" data-l="Variance">' + sm(r.v) + "</td></tr>";
     }).join("") + '</tbody><tfoot><tr><td class="bn">Total</td><td class="n"></td><td class="n"></td><td class="n" data-l="Due">' + sm(tot.due) + '</td><td class="n" data-l="Paid">' + sm(tot.paid) + '</td><td class="n ' + vcls(tot.v) + '" data-l="Variance">' + sm(tot.v) + "</td></tr></tfoot></table></div>";
   }
 
