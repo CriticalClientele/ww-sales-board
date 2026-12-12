@@ -449,6 +449,10 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
     }).join("") + "</tbody></table></div>" : '<div class="empty">No closed calls with a GMV fee in this period.</div>';
   }
 
+  function wkLabel(k) {   // "Dec 7–13" or "Dec 28–Jan 3": the Mon to Sun week a bar covers
+    var e = addDays(k, 6), a = new Date(k + "T12:00:00Z"), b = new Date(e + "T12:00:00Z"), mo = function (d) { return d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short" }); };
+    return mo(a) + " " + a.getUTCDate() + "–" + (mo(a) === mo(b) ? "" : mo(b) + " ") + b.getUTCDate();
+  }
   function cashChart(S, bk) {
     if (!bk) return '<div class="empty">No calls in this period.</div>';
     var mx = bk.reduce(function (m, o) { return Math.max(m, o.cash); }, 0) || 1000, step = Math.pow(10, Math.floor(Math.log10(mx))); mx = Math.ceil(mx / step) * step;
@@ -456,17 +460,17 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
     var y = function (v) { return mt + ph - v / mx * ph; };
     var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cash collected by week"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FD497"/><stop offset="1" stop-color="#007A48"/></linearGradient></defs>';
     [0, mx / 2, mx].forEach(function (t) { s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="rgba(242,238,226,.10)"' + (t ? ' stroke-dasharray="3 4"' : "") + '/><text x="' + (ml - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end" font-size="11" fill="#8F8A7C">' + money(t) + "</text>"; });
-    var every = Math.ceil(n / Math.max(1, Math.floor(pw / 56)));
+    var every = Math.ceil(n / Math.max(1, Math.floor(pw / 84)));
     bk.forEach(function (o, i) {
-      var cx = ml + bw * i + bw / 2, tip = "Week of " + kLabel(o.k) + ": " + money(o.cash) + ", " + o.closed + " closed";
+      var cx = ml + bw * i + bw / 2, tip = wkLabel(o.k) + ": " + money(o.cash) + ", " + o.closed + " closed";
       if (o.cash) { var top = y(o.cash), h = y(0) - top, r = Math.min(6, h); s += '<path d="M' + (cx - barW / 2) + "," + y(0) + "V" + (top + r) + "Q" + (cx - barW / 2) + "," + top + " " + (cx - barW / 2 + r) + "," + top + "H" + (cx + barW / 2 - r) + "Q" + (cx + barW / 2) + "," + top + " " + (cx + barW / 2) + "," + (top + r) + "V" + y(0) + 'Z" fill="url(#cg)"/>';
         if (barW >= 30) s += '<text x="' + cx + '" y="' + (top - 6) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#F2EEE2">' + money(o.cash) + "</text>"; }
-      if (i % every === 0) s += '<text x="' + cx + '" y="' + (H - 9) + '" text-anchor="middle" font-size="11" fill="#8F8A7C">' + esc(kLabel(o.k)) + "</text>";
+      if (i % every === 0) s += '<text x="' + cx + '" y="' + (H - 9) + '" text-anchor="middle" font-size="11" fill="#8F8A7C">' + esc(wkLabel(o.k)) + "</text>";
       s += '<rect x="' + (ml + bw * i) + '" y="' + mt + '" width="' + bw + '" height="' + ph + '" fill="transparent" tabindex="0" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '"/>';
     });
     s += "</svg>";
-    return '<div class="chart">' + s + '</div><details><summary class="small">Table view</summary><table class="t" style="width:auto"><tr><th>Week of</th><th class="n">Cash</th><th class="n">Closed</th></tr>' +
-      bk.slice().reverse().map(function (o) { return "<tr><td>" + esc(kLabel(o.k)) + '</td><td class="n">' + money(o.cash) + '</td><td class="n">' + o.closed + "</td></tr>"; }).join("") + "</table></details>";
+    return '<div class="chart">' + s + '</div><details><summary class="small">Table view</summary><table class="t" style="width:auto"><tr><th>Week (Mon to Sun)</th><th class="n">Cash</th><th class="n">Closed</th></tr>' +
+      bk.slice().reverse().map(function (o) { return "<tr><td>" + esc(wkLabel(o.k)) + '</td><td class="n">' + money(o.cash) + '</td><td class="n">' + o.closed + "</td></tr>"; }).join("") + "</table></details>";
   }
 
   function renderLog(S) {
