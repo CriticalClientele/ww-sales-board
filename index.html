@@ -238,12 +238,12 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       <div class="rvhead"><h2>Brand revenue</h2><div class="small" id="rasof"></div></div>
       <div class="kpis s" id="rkpis"></div>
       <div class="grid2">
-        <div class="panel"><h3>GMV by month</h3><div class="cap">GMV the fees were based on, by GMV month.</div><div id="rg1"></div></div>
-        <div class="panel"><h3>Our GMV share by month</h3><div class="cap">Our share due on GMV fees, by GMV month.</div><div id="rg2"></div></div>
+        <div class="panel"><h3>GMV by month</h3><div class="cap">Trybe GMV of closed brands, from the monthly GMV files.</div><div id="rg1"></div></div>
+        <div class="panel"><h3>Our GMV share by month</h3><div class="cap">GMV × the brand's GMV % from the EOC form × our 25%.</div><div id="rg2"></div></div>
       </div>
-      <div class="panel"><h3>Our share by brand</h3><div class="cap">Ranked by share due. Variance is paid minus due, so a negative number is owed to us.</div><div id="rbrand"></div></div>
-      <div class="panel"><h3>Brands</h3><div class="cap">Contracted GMV rate, latest statement line and what is due and paid. GMV rate comes from the ledger's Brands tab; if that is blank it uses the % of Trybe GMV on the closed EOC call (marked EOC). A red EOC rate means the two disagree.</div><div id="rtable"></div></div>
-      <div class="panel"><h3>Checks</h3><div class="cap">Eleven checks against the contract. Open one to see the items behind it.</div><div id="rchecks"></div></div>
+      <div class="panel"><h3>Our share by brand</h3><div class="cap">Ranked by our total share: 30% of retainer cash at close plus 25% of the brand's GMV fee.</div><div id="rbrand"></div></div>
+      <div class="panel"><h3>Brands</h3><div class="cap">Every brand closed on the EOC form. GMV rate is the % of Trybe GMV on its closed call. Recurring retainers (month 2+) are not on the EOC form, so they are not counted here.</div><div id="rtable"></div></div>
+      <div class="panel"><h3>Checks</h3><div class="cap">Data checks on the EOC form and the monthly GMV files. Open one to see the items behind it.</div><div id="rchecks"></div></div>
     </div>
   </div>
   <div class="tip" id="tip" hidden></div>
@@ -302,8 +302,7 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
   async function load() {
     $("refresh").disabled = true; $("fresh").textContent = "Loading...";
     try {
-      loadRevenue();   // runs in parallel with the sales fetch; never throws into it
-      if (!KEY) { setStatus("<h2>Private board</h2><p>Open this board from the team's link (it carries the access key).</p>", "err"); $("fresh").textContent = ""; return; }
+      if (!KEY) { revCard("Open this board from the team's link."); setStatus("<h2>Private board</h2><p>Open this board from the team's link (it carries the access key).</p>", "err"); $("fresh").textContent = ""; return; }
       var r = await fetch(FEED + "?view=sales&key=" + encodeURIComponent(KEY) + "&t=" + Date.now(), { cache: "no-store" });
       var txt = await r.text(), d = null; try { d = JSON.parse(txt); } catch (e) {}
       if (txt.trim() === "ok") { $("main").hidden = true; setStatus("<h2>Access key not accepted</h2><p>The link's key does not match the one set in the capture script. Open the board from the team's current link.</p>", "err"); $("fresh").textContent = "Load failed"; try { localStorage.removeItem("wws_key"); } catch (e) {} return; }   // the feed answers a wrong key with exactly "ok"
@@ -326,7 +325,8 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       $("main").hidden = false;
       if (!calls.length) setStatus("<h2>No calls logged yet</h2><p>The board fills in as closers submit the Whitelist X Brand EOC form after each call. Press Refresh after the next one.</p>");
       render();
-      if (REV) renderRev();   // revenue may load first; re-render so EOC GMV rates appear
+      GMVON = Array.isArray(d.gmv); GMV = d.gmv || []; GMVF = d.gmv_files || []; GMVERR = d.gmv_error || (GMVON ? "" : "Feed is older than v9: monthly GMV not read yet");
+      renderRev();
     } catch (e) {
       if (calls.length && !$("main").hidden) { $("fresh").textContent = "Refresh failed, showing " + ($("fresh").dataset.last || "last data") + ". Retrying in 2 min"; }   // keep the last good numbers on screen
       else { setStatus("<h2>Could not load</h2><p>" + esc(e && e.message || "Network error") + ". Press Refresh in a few seconds.</p>", "err"); $("fresh").textContent = "Load failed"; }
@@ -498,23 +498,6 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
   function rpct(r) { return r == null || r === "" ? "Unknown" : +(Number(r) * 100).toFixed(2) + "%"; }
   function dShort(k) { return k ? kLabel(k) : "None yet"; }
 
-  function revCard(msg) {
-    REV = null; $("rmain").hidden = true; $("rbadge").hidden = true;
-    $("rstatus").innerHTML = '<div class="msg"><h2>Revenue ledger not connected yet</h2><p>' + (msg || "The Brand Revenue sheet is not linked to this board yet, so there are no revenue numbers to show.") + " Sales still works. Press Refresh to check again.</p></div>";
-  }
-  async function loadRevenue() {
-    try {
-      if (!KEY) { revCard("Open this board from the team's link to see revenue."); return; }
-      var r = await fetch(FEED + "?view=revenue&key=" + encodeURIComponent(KEY) + "&t=" + Date.now(), { cache: "no-store" });
-      var txt = await r.text(), d = null; try { d = JSON.parse(txt); } catch (e) {}
-      if (!d || d.error || !d.totals || !Array.isArray(d.checks)) { revCard(); return; }
-      REV = d; $("rstatus").innerHTML = ""; $("rmain").hidden = false;
-      var red = d.checks.filter(function (c) { return c.status === "red"; }).length;
-      $("rbadge").hidden = !red; $("rbadge").textContent = red + " red";
-      renderRev();
-    } catch (e) { revCard(); }
-  }
-
   function bars(items, id, c1, c2, label) {
     if (!items.length) return '<div class="empty">Nothing logged yet.</div>';
     var W = Math.max(260, $(id).clientWidth || 300), H = 210, ml = 46, mr = 4, mt = 18, mb = 28, pw = W - ml - mr, ph = H - mt - mb, n = items.length, bw = pw / n, barW = Math.max(6, Math.min(44, bw * .62));
@@ -534,65 +517,72 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
       '<details><summary class="small">Table view</summary><table class="t" style="width:auto"><tr><th>Month</th><th class="n">' + esc(label) + "</th></tr>" + items.slice().reverse().map(function (o) { return "<tr><td>" + esc(o.l) + '</td><td class="n">' + sm(o.v) + "</td></tr>"; }).join("") + "</table></details>";
   }
 
+  /* Brand revenue runs off the EOC form (closes, retainer cash, GMV %) + monthly GMV files (feed gmv rows). Caiden 2026-12-12. */
+  var GMV = [], GMVF = [], GMVERR = "", GMVON = false;
+  var R_FIRST = 0.30;   // our share of retainer month 1, signed Brand Agency contract (month 2+ is 20%, not on the EOC form)
+  function revCard(msg) {
+    REV = null; $("rmain").hidden = true; $("rbadge").hidden = true;
+    $("rstatus").innerHTML = '<div class="msg"><h2>Brand revenue</h2><p>' + esc(msg) + "</p></div>";
+  }
+  function nrm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function revData() {
+    var B = {};
+    calls.filter(function (c) { return c._o === "closed" && c.brand; }).sort(function (a, b) { return (a._k + a.ts).localeCompare(b._k + b.ts); }).forEach(function (c) {
+      var k = nrm(c.brand), b = B[k] || (B[k] = { brand: c.brand.trim(), date: c._k, cash: 0, rate: null, offer: "", closer: c.closer || "", gmv: 0, fee: 0, months: {} });
+      b.cash += c._cash; if (c._gmv != null) b.rate = c._gmv / 100; if (c.offer) b.offer = c.offer;
+    });
+    var find = function (n) { var k = nrm(n); return B[k] ? k : Object.keys(B).filter(function (e) { return e.indexOf(k) === 0 || k.indexOf(e) === 0; })[0]; };
+    var M = {}, unmatched = [];
+    GMV.forEach(function (g) {
+      var k = find(g.brand); if (!k) { unmatched.push({ month: g.month, brand: g.brand, gmv: g.gmv }); return; }
+      var b = B[k], fee = b.rate != null ? g.gmv * b.rate : 0, m = M[g.month] || (M[g.month] = { gmv: 0, fee: 0, share: 0 });
+      b.gmv += g.gmv; b.fee += fee; b.months[g.month] = (b.months[g.month] || 0) + g.gmv;
+      m.gmv += g.gmv; m.fee += fee; m.share += fee * AGENCY_GMV_SHARE;
+    });
+    var brands = Object.keys(B).map(function (k) { var b = B[k]; b.gshare = b.fee * AGENCY_GMV_SHARE; b.rshare = b.cash * R_FIRST; b.total = b.gshare + b.rshare; return b; });
+    return { brands: brands, months: M, unmatched: unmatched };
+  }
   function renderRev() {
-    var d = REV; if (!d) return;
-    var T = d.totals, rr = d.run_rate || {}, G = (d.gmv && d.gmv.by_month) || [];
-    $("rasof").textContent = "Ledger as of " + (d.today ? kLabel(d.today, true) : "today") + " · cash basis, in USD";
-    var gap = -(T.variance || 0), nowM = azKey(new Date()).slice(0, 7);
-    var gm = G.filter(function (g) { return g.gmv_month === nowM; })[0], gdesc;
-    if (gm) gdesc = "GMV " + sm(gm.gmv) + " · " + mLabel(nowM);
-    else { var last = G.filter(function (g) { return /^\d{4}-\d{2}$/.test(g.gmv_month); }).sort(function (a, b) { return a.gmv_month < b.gmv_month ? 1 : -1; })[0]; gdesc = last ? "None yet. Latest: " + mLabel(last.gmv_month) + " " + sm(last.share_due) : "No GMV fees logged yet"; }
-    var due = T.share_due || 0, paidPct = due > 0 ? (T.share_paid || 0) / due * 100 : 0;
-    var rec = (T.recurring_share_pct || 0) * 100;
+    if (!calls.length && !GMVON) { revCard("Loads with the sales data. Press Refresh."); return; }
+    REV = 1; $("rstatus").innerHTML = ""; $("rmain").hidden = false;
+    var D = revData(), BR = D.brands, ms = Object.keys(D.months).sort(), lastM = ms[ms.length - 1];
+    var T = BR.reduce(function (a, b) { a.cash += b.cash; a.r += b.rshare; a.g += b.gshare; a.gmv += b.gmv; return a; }, { cash: 0, r: 0, g: 0, gmv: 0 });
+    var withRate = BR.filter(function (b) { return b.rate > 0; });
+    $("rasof").textContent = "From the EOC form + " + (GMVF.length ? GMVF.length + " monthly GMV file" + (GMVF.length === 1 ? "" : "s") : "no GMV files yet") + " · USD";
+    var lm = lastM ? D.months[lastM] : null;
     $("rkpis").innerHTML =
-      kpi("Our share due", sm(T.share_due), "Paid " + sm(T.share_paid) + ", " + (due > 0 ? Math.round(paidPct) + "% settled" : "nothing due yet"), { hero: 1, bar: paidPct }) +
-      kpi("Gap, owed to us", gap > .004 ? sm(gap) : gap < -.004 ? "+" + sm(-gap) : "$0", gap > .004 ? "Share due minus paid" : gap < -.004 ? "Paid ahead of what is due" : "Paid up") +
-      kpi("Recurring share", Math.round(rec) + "%", sm(T.recurring_share_due) + " recurring, " + sm(T.at_close_share_due) + " at close", { bar: rec }) +
-      kpi("Our GMV income, this month", sm(gm ? gm.share_due : 0), gdesc) +
-      kpi("Monthly run rate", sm(rr.implied_monthly), (rr.active_brands != null ? rr.active_brands + " active brand" + (rr.active_brands === 1 ? "" : "s") + ", " : "") + sm(rr.retainer_share_monthly) + " retainers + " + sm(rr.gmv_share_last_month) + " GMV") +
-      kpi("Cash at close", sm(T.at_close_cash), "Retainer month 1. Recurring cash " + sm(T.recurring_cash)) +
-      kpi("Smart retainer", sm(T.smart_retainer), "Logged, 0% share");
-    var gs = G.slice().sort(function (a, b) { return a.gmv_month === "unknown" ? 1 : b.gmv_month === "unknown" ? -1 : a.gmv_month < b.gmv_month ? -1 : 1; });
-    $("rg1").innerHTML = bars(gs.map(function (g) { return { l: mLabel(g.gmv_month), v: g.gmv || 0, tip: mLabel(g.gmv_month) + ": GMV " + sm(g.gmv) + ", fees received " + sm(g.fee_received) }; }), "rg1", "#B7C8D6", "#5E7487", "GMV");
-    $("rg2").innerHTML = bars(gs.map(function (g) { return { l: mLabel(g.gmv_month), v: g.share_due || 0, tip: mLabel(g.gmv_month) + ": our share " + sm(g.share_due) + " on GMV " + sm(g.gmv) }; }), "rg2", "#3FD497", "#007A48", "Our share");
-    brandRows();
-    $("rchecks").innerHTML = checksHTML(d.checks);
+      kpi("Our share, total", sm(T.r + T.g), "Retainers " + sm(T.r) + " · GMV " + sm(T.g), { hero: 1 }) +
+      kpi("Retainer cash at close", sm(T.cash), "Our 30% month 1: " + sm(T.r)) +
+      kpi("GMV, latest month", lm ? sm(lm.gmv) : "—", lm ? mLabel(lastM) + " · our share " + sm(lm.share) : "No GMV logged yet") +
+      kpi("Our GMV share, all time", sm(T.g), "25% of brand GMV fees on " + sm(T.gmv) + " GMV") +
+      kpi("Brands closed", String(BR.length), withRate.length + " with a GMV fee") +
+      kpi("GMV months logged", String(GMVF.length), GMVF.length ? "Latest: " + mLabel(GMVF[GMVF.length - 1].month) : "Send Claude the month's GMV");
+    $("rg1").innerHTML = bars(ms.map(function (m) { var o = D.months[m]; return { l: mLabel(m), v: o.gmv, tip: mLabel(m) + ": GMV " + sm(o.gmv) + ", brand fees " + sm(o.fee) }; }), "rg1", "#B7C8D6", "#5E7487", "GMV");
+    $("rg2").innerHTML = bars(ms.map(function (m) { var o = D.months[m]; return { l: mLabel(m), v: o.share, tip: mLabel(m) + ": our share " + sm(o.share, true) + " on GMV " + sm(o.gmv) }; }), "rg2", "#3FD497", "#007A48", "Our share");
+    var rows = BR.slice().sort(function (a, b) { return b.total - a.total || (a.brand < b.brand ? -1 : 1); }), top = rows.length ? rows[0].total || 1 : 1;
+    $("rbrand").innerHTML = rows.length ? '<div class="rk">' + rows.map(function (r, i) {
+      var cell = function (l, v) { return "<div><span>" + l + "</span><b>" + v + "</b></div>"; };
+      return '<div class="rkr"><div class="rkh"><span class="rkn" aria-label="Rank ' + (i + 1) + '">' + (i + 1) + "</span><b>" + esc(r.brand) + '</b><span class="cashv">' + sm(r.total) + '</span></div><div class="rkb" role="img" aria-label="' + esc(r.brand) + " our share " + sm(r.total) + '"><i style="width:' + Math.max(0, Math.min(100, r.total / top * 100)) + '%"></i></div><div class="rks" style="grid-template-columns:repeat(3,1fr)">' +
+        cell("Retainer share", sm(r.rshare)) + cell("GMV share", sm(r.gshare, true)) + cell("GMV logged", sm(r.gmv)) + "</div></div>";
+    }).join("") + "</div>" : '<div class="empty">No closed brands on the EOC form yet.</div>';
+    $("rtable").innerHTML = rows.length ? '<div class="tw"><table class="bt"><thead><tr><th>Brand</th><th class="n">Closed</th><th class="n">GMV rate</th><th class="n">Retainer at close</th><th class="n">GMV logged</th><th class="n">Our GMV share</th><th class="n">Our total</th></tr></thead><tbody>' + rows.map(function (r) {
+      return '<tr><td class="bn">' + esc(r.brand) + (r.offer ? ' <span class="chip ' + (OFFCLS[offerKind(r.offer)] || "o-oth") + '" style="margin-left:6px">' + esc(r.offer) + "</span>" : "") + '</td><td class="n" data-l="Closed">' + esc(r.date ? kLabel(r.date) : "—") + '</td><td class="n" data-l="GMV rate">' + esc(rpct(r.rate)) + '</td><td class="n" data-l="Retainer at close">' + sm(r.cash) + '</td><td class="n" data-l="GMV logged">' + sm(r.gmv) + '</td><td class="n" data-l="Our GMV share">' + sm(r.gshare, true) + '</td><td class="n" data-l="Our total">' + sm(r.total, true) + "</td></tr>";
+    }).join("") + '</tbody><tfoot><tr><td class="bn">Total</td><td class="n"></td><td class="n"></td><td class="n" data-l="Retainer at close">' + sm(T.cash) + '</td><td class="n" data-l="GMV logged">' + sm(T.gmv) + '</td><td class="n" data-l="Our GMV share">' + sm(T.g, true) + '</td><td class="n" data-l="Our total">' + sm(T.r + T.g, true) + "</td></tr></tfoot></table></div>" : '<div class="empty">No closed brands on the EOC form yet.</div>';
+    var nowM = azKey(new Date()).slice(0, 7), prevM = addDays(nowM + "-01", -1).slice(0, 7);
+    var missing = lastM ? withRate.filter(function (b) { return !b.months[lastM] && b.date.slice(0, 7) <= lastM; }).map(function (b) { return { brand: b.brand, gmv_rate: b.rate, month: lastM }; }) : [];
+    var chk = [
+      { id: "files", label: "Monthly GMV received", rule: "A GMV file for last month (" + mLabel(prevM) + ") is in the WW Monthly GMV folder", status: GMVERR ? "unknown" : (GMVF.some(function (f) { return f.month === prevM; }) || !withRate.some(function (b) { return b.date.slice(0, 7) <= prevM; }) ? "ok" : "red"), error: GMVERR, items: GMVF.slice().reverse().map(function (f) { return { month: f.month, file: f.name, rows: f.rows }; }) },
+      { id: "unmatched", label: "GMV for a brand not closed on EOC", rule: "Every brand in a GMV file has a closed call on the EOC form", status: D.unmatched.length ? "red" : "ok", items: D.unmatched },
+      { id: "missing", label: "GMV-fee brand missing from the latest month", rule: "Each closed brand with a GMV % appears in the latest GMV file" + (lastM ? " (" + mLabel(lastM) + ")" : ""), status: !lastM ? "unknown" : missing.length ? "red" : "ok", items: missing },
+      { id: "norate", label: "Closed brand with no GMV % logged", rule: "Every closed call has % of Trybe GMV filled in (0 is fine)", status: BR.some(function (b) { return b.rate == null; }) ? "red" : "ok", items: BR.filter(function (b) { return b.rate == null; }).map(function (b) { return { brand: b.brand, closed: b.date }; }) }
+    ];
+    chk.forEach(function (c) { c.count = c.id === "files" ? 0 : c.items.length; });
+    var red = chk.filter(function (c) { return c.status === "red"; }).length;
+    $("rbadge").hidden = !red; $("rbadge").textContent = red + " red";
+    $("rchecks").innerHTML = checksHTML(chk);
   }
 
-  function brandRows() {
-    var d = REV, by = {}, meta = {}, lastD = {};
-    (d.by_brand || []).forEach(function (b) { by[b.brand] = b; });
-    (d.brands || []).forEach(function (b) { meta[b.brand] = b; });
-    (d.lines || []).forEach(function (l) { if (l.date && (!lastD[l.brand] || l.date > lastD[l.brand])) lastD[l.brand] = l.date; });
-    var names = {}; Object.keys(by).concat(Object.keys(meta)).forEach(function (n) { names[n] = 1; });
-    /* GMV % from closed EOC calls (latest close per brand). Fills a blank ledger rate and adds closed brands not on the ledger yet. */
-    var norm = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }, eoc = {};
-    calls.filter(function (c) { return c._o === "closed" && c._gmv != null && c.brand; }).sort(function (a, b) { return (a._k + a.ts).localeCompare(b._k + b.ts); })
-      .forEach(function (c) { eoc[norm(c.brand)] = { brand: c.brand.trim(), rate: c._gmv / 100 }; });
-    var findE = function (n) { var k = norm(n); return eoc[k] ? k : Object.keys(eoc).filter(function (e) { return e.indexOf(k) === 0 || k.indexOf(e) === 0; })[0]; };
-    var usedE = {}; Object.keys(names).forEach(function (n) { var k = findE(n); if (k) usedE[k] = n; });
-    Object.keys(eoc).forEach(function (k) { if (!usedE[k]) { names[eoc[k].brand] = 1; usedE[k] = eoc[k].brand; } });
-    var rows = Object.keys(names).map(function (n) {
-      var b = by[n] || {}, m = meta[n] || {}, ek = findE(n), e = ek ? eoc[ek] : null, onLedger = !!(by[n] || meta[n]);
-      var rate = m.gmv_rate != null ? m.gmv_rate : e ? e.rate : null, src = m.gmv_rate != null ? "ledger" : e ? "eoc" : "";
-      var diff = m.gmv_rate != null && e && Math.abs(m.gmv_rate - e.rate) > 1e-6 ? e.rate : null;
-      return { n: n, status: b.status || m.status || (onLedger ? "" : "Closed on EOC, not on ledger"), rate: rate, src: src, diff: diff, last: lastD[n] || "", due: b.share_due || 0, paid: b.share_paid || 0, v: b.variance || 0, terms: m.fee_terms_status };
-    }).sort(function (a, b) { return b.due - a.due || (a.n < b.n ? -1 : 1); });
-    if (!rows.length) { $("rbrand").innerHTML = '<div class="empty">No brands yet.</div>'; $("rtable").innerHTML = '<div class="empty">No brands yet.</div>'; return; }
-    var top = rows[0].due || 1;
-    $("rbrand").innerHTML = '<div class="rk">' + rows.filter(function (r) { return r.due || r.paid; }).map(function (r, i) {
-      var cell = function (l, v, c) { return "<div><span>" + l + '</span><b class="' + (c || "") + '">' + v + "</b></div>"; };
-      return '<div class="rkr"><div class="rkh"><span class="rkn" aria-label="Rank ' + (i + 1) + '">' + (i + 1) + "</span><b>" + esc(r.n) + '</b><span class="cashv">' + sm(r.due) + '</span></div><div class="rkb" role="img" aria-label="' + esc(r.n) + " share due " + sm(r.due) + '"><i style="width:' + Math.max(0, Math.min(100, r.due / top * 100)) + '%"></i></div><div class="rks" style="grid-template-columns:repeat(3,1fr)">' +
-        cell("Due", sm(r.due)) + cell("Paid", sm(r.paid)) + cell("Variance", sm(r.v), vcls(r.v)) + "</div></div>";
-    }).join("") + "</div>" || '<div class="empty">Nothing due yet.</div>';
-    if (!$("rbrand").innerHTML.replace(/<[^>]+>/g, "").trim()) $("rbrand").innerHTML = '<div class="empty">Nothing due yet.</div>';
-    var tot = rows.reduce(function (a, r) { a.due += r.due; a.paid += r.paid; a.v += r.v; return a; }, { due: 0, paid: 0, v: 0 });
-    $("rtable").innerHTML = '<div class="tw"><table class="bt"><thead><tr><th>Brand</th><th class="n">GMV rate</th><th class="n">Last statement</th><th class="n">Due</th><th class="n">Paid</th><th class="n">Variance</th></tr></thead><tbody>' + rows.map(function (r) {
-      return '<tr><td class="bn">' + esc(r.n) + (r.status && r.status !== "Active" ? ' <span class="chip ck-unk" style="margin-left:6px">' + esc(r.status) + "</span>" : "") + '</td><td class="n" data-l="GMV rate">' + esc(rpct(r.rate)) + (r.src === "eoc" ? ' <span class="small" title="From the EOC form; not on the ledger Brands tab yet">EOC</span>' : "") + (r.diff != null ? ' <span class="small neg" title="The EOC form says a different rate">EOC ' + esc(rpct(r.diff)) + "</span>" : "") + '</td><td class="n" data-l="Last statement">' + esc(dShort(r.last)) + '</td><td class="n" data-l="Due">' + sm(r.due) + '</td><td class="n" data-l="Paid">' + sm(r.paid) + '</td><td class="n ' + vcls(r.v) + '" data-l="Variance">' + sm(r.v) + "</td></tr>";
-    }).join("") + '</tbody><tfoot><tr><td class="bn">Total</td><td class="n"></td><td class="n"></td><td class="n" data-l="Due">' + sm(tot.due) + '</td><td class="n" data-l="Paid">' + sm(tot.paid) + '</td><td class="n ' + vcls(tot.v) + '" data-l="Variance">' + sm(tot.v) + "</td></tr></tfoot></table></div>";
-  }
-
-  var MONEYK = /amount|interest|cash|ledger|difference|owed/;
+  var MONEYK = /amount|interest|cash|ledger|difference|owed|gmv$|^gmv/;
   function cellVal(k, v) {
     if (v == null || v === "") return "";
     if (typeof v === "number") return /rate/.test(k) ? rpct(v) : MONEYK.test(k) ? sm(v, true) : String(v);
