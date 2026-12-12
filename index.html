@@ -455,7 +455,9 @@ table.bt tfoot td{border-top:1px solid var(--line2);font-weight:700;border-botto
   function buckets(S, g) {
     var list = S.cur.filter(function (c) { return c._k; });
     if (!list.length) return null;
-    var first = list.reduce(function (m, c) { return c._k < m ? c._k : m; }, S.now), from = S.from || (g === "day" ? (first.slice(0, 8) + "01" < addDays(S.now, -13) ? first.slice(0, 8) + "01" : addDays(S.now, -13)) : first);
+    var first = list.reduce(function (m, c) { return c._k < m ? c._k : m; }, S.now);
+    var minFrom = g === "day" ? addDays(S.now, -13) : g === "week" ? addDays(S.now, -7 * 7) : addMonths(S.now.slice(0, 8) + "01", -5);   // "All": at least 14 days / 8 weeks / 6 months of context
+    var from = S.from || (first < minFrom ? first : minFrom);
     var bk = [], map = {};
     for (var k = bKey(from, g), end = bKey(S.now, g); k <= end; k = bNext(k, g)) { var o = { k: k, cash: 0, closed: 0, calls: 0, brands: [] }; bk.push(o); map[k] = o; }
     list.forEach(function (c) { var o = map[bKey(c._k, g)]; if (!o) return; o.calls++; o.cash += c._cash; if (c._o === "closed") { o.closed++; o.brands.push((c.brand || "?").trim() + (c._cash ? " " + money(c._cash) : "")); } });
